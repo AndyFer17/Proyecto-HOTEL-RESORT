@@ -68,7 +68,10 @@ function ui(t, role = 'HUESPED', handler) {
       if (r instanceof Error) throw r;
       if (r) {
         ({ status = 200, data } = r);
-        return new Response(JSON.stringify(data), { status });
+        return new Response(JSON.stringify(data), {
+          status,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }
     }
     if (path === '/api/v1/auth/login') data = { accessToken: token(role) };
@@ -130,7 +133,10 @@ function ui(t, role = 'HUESPED', handler) {
         ],
       };
     else if (path.endsWith('/consumo')) data = { estado: 'CONSUMIDA' };
-    return new Response(JSON.stringify(data), { status });
+    return new Response(JSON.stringify(data), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    });
   };
   win.eval(source);
   t.after(() => win.happyDOM.abort());

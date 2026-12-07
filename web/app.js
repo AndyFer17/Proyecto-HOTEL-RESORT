@@ -92,6 +92,15 @@ async function api(path, { method = 'GET', body, key } = {}) {
       'No se recibió respuesta. Reintenta la misma operación; se conservará su clave para evitar duplicados.',
     );
   });
+  if (
+    response.status !== 204 &&
+    !response.headers.get('content-type')?.includes('application/json')
+  )
+    throw new Error(
+      'El servicio no está disponible (HTTP ' +
+        response.status +
+        '). Reintenta la misma solicitud.',
+    );
   const data = response.status === 204 ? {} : await response.json();
   if (!response.ok) {
     if (response.status === 401) {

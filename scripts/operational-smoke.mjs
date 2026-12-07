@@ -274,6 +274,41 @@ assert.equal(
   ).status,
   409,
 );
+if (process.argv.includes('--recovery')) {
+  const gatewayBefore = execFileSync(
+    'docker',
+    ['compose', 'ps', '-q', 'gateway'],
+    { encoding: 'utf8' },
+  ).trim();
+  const start = performance.now();
+  docker('up', '-d', '--no-deps', '--force-recreate', 'restaurante');
+  await settled('/api/v1/restaurante/catalogo', (r) => r.status === 200, 30000);
+  const gatewayAfter = execFileSync(
+    'docker',
+    ['compose', 'ps', '-q', 'gateway'],
+    { encoding: 'utf8' },
+  ).trim();
+  assert.equal(gatewayAfter, gatewayBefore);
+  report.resultados.push({
+    caso: 'Recreación de Restaurante sin recrear Gateway',
+    resultado: 'APROBADO',
+    disponibilidadMs: Math.round(performance.now() - start),
+  });
+}
+for (const [path, type] of [
+  ['/', 'text/html'],
+  ['/styles.css', 'text/css'],
+  ['/app.js', 'application/javascript'],
+]) {
+  const response = await fetch(base + path);
+  assert.equal(response.status, 200);
+  assert.ok(response.headers.get('content-type')?.includes(type));
+  assert.ok(
+    response.headers
+      .get('content-security-policy')
+      ?.includes("script-src 'self'"),
+  );
+}
 const status = await request('/api/v1/operacion/estado', {
   token: staffTokens.ADMIN,
 });

@@ -78,3 +78,5 @@ Se agregan RECEPCION, RESTAURANTE, SPA y ADMIN. Los JWT se verifican en cada API
 ## ADR 011 — Portal y observabilidad académica
 
 El portal estático usa el mismo Gateway, CSP y recursos propios; JWT solo en memoria y claves de reintento en sessionStorage sin cuerpos. El backend sigue siendo la autoridad. El monitoreo ADMIN consulta readiness y métricas internas de las seis APIs. Los contadores se reinician con cada proceso; no son un sistema histórico de alertas. Se publican mediciones locales de lecturas a concurrencias 1, 5 y 10 y recuperación tras detener/reiniciar contenedores, con límites explícitos. Las pruebas DOM verifican lógica de interfaz; la revisión visual en Brave se interrumpió por una limitación de identificación de URL en la herramienta de control.
+
+El Gateway utiliza el resolvedor interno de Docker y destinos de proxy variables para volver a resolver las APIs después de recrear contenedores. Se verificó la recreación de Restaurante sin recrear el Gateway. Los recursos del portal publican tipos MIME explícitos. Referencia técnica: [proxy_pass y resolver de Nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass).

@@ -1,6 +1,6 @@
 # Contexto del proyecto
 
-Proyecto académico UTP Hotel Resort Bahía Azul, Arquitectura Orientada al Servicio. El Entregable 4 incorpora seis servicios de negocio: Clientes, Habitaciones, Reservas, Pagos/Notificaciones, Restaurante y Spa/Actividades. Postman es la interfaz de demostración. Leer README y docs/decisiones.md antes de cambiar políticas.
+Proyecto académico UTP Hotel Resort Bahía Azul, Arquitectura Orientada al Servicio. El Entregable 4 incorpora seis servicios de negocio: Clientes, Habitaciones, Reservas, Pagos/Notificaciones, Restaurante y Spa/Actividades. El portal web y Postman son las interfaces de demostración. Leer README y docs/decisiones.md antes de cambiar políticas.
 
 ## Invariantes
 
