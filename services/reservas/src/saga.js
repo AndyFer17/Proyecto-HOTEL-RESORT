@@ -1,15 +1,10 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.js';
 import { callService } from '../../shared/client.js';
 
-// Each remote step has a stable, distinct key across retries and process restarts.
-export function stepKey(operationId, phase) {
-  const hex = createHash('sha256')
-    .update(`${operationId}:${phase}`)
-    .digest('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
-}
+import { stepKey } from '../../shared/keys.js';
+export { stepKey } from '../../shared/keys.js';
 
 const money = z.string().regex(/^\d{1,10}\.\d{2}$/);
 const holdResult = z.object({
@@ -168,7 +163,7 @@ export function createCoordinator(
               op,
               op.accion === 'MODIFICAR'
                 ? 'MODIFICAR_INVENTARIO'
-                : 'ANULAR_CARGO',
+                : 'CANCELAR_RESTAURANTE',
               c,
             );
           } catch (error) {
@@ -176,6 +171,33 @@ export function createCoordinator(
             await repository.fail(op, failure(error));
             return;
           }
+        } else if (
+          op.fase === 'CANCELAR_RESTAURANTE' ||
+          op.fase === 'CANCELAR_SPA'
+        ) {
+          const restaurant = op.fase === 'CANCELAR_RESTAURANTE';
+          const url = restaurant ? config.RESTAURANTE_URL : config.SPA_URL;
+          if (url)
+            await call(
+              url,
+              `/api/v1/interno/${restaurant ? 'restaurante' : 'spa-actividades'}/estadias/${op.reserva_id}/cancelacion`,
+              {
+                method: 'PUT',
+                body: { operacionId: op.operacion_id },
+                key: stepKey(op.operacion_id, op.fase),
+                traceId: c.traceId,
+                token: config.SERVICE_TOKEN,
+              },
+            );
+          op = await repository.advance(
+            op,
+            restaurant
+              ? 'CANCELAR_SPA'
+              : op.accion === 'MODIFICAR'
+                ? 'DESBLOQUEAR_CUENTA'
+                : 'ANULAR_CARGO',
+            c,
+          );
         } else if (op.fase === 'MODIFICAR_INVENTARIO') {
           try {
             const { body } = await remote(
@@ -216,7 +238,7 @@ export function createCoordinator(
               },
             },
           );
-          op = await repository.advance(op, 'DESBLOQUEAR_CUENTA', c);
+          op = await repository.advance(op, 'CANCELAR_RESTAURANTE', c);
         } else if (op.fase === 'ANULAR_CARGO') {
           await remote(
             op,

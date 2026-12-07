@@ -6,11 +6,18 @@ const common = [
   'JWT_PUBLIC_KEY_BASE64',
   'JWT_ISSUER',
   'JWT_AUDIENCE',
+  'SERVICE_TOKEN',
+  'CLIENTES_URL',
 ];
 const serviceVars = {
   clientes: [
     'PORT',
     'DATABASE_URL',
+    'HABITACIONES_URL',
+    'RESERVAS_URL',
+    'PAGOS_URL',
+    'RESTAURANTE_URL',
+    'SPA_URL',
     'JWT_PRIVATE_KEY_BASE64',
     'JWT_TTL_SECONDS',
   ],
@@ -28,6 +35,8 @@ const serviceVars = {
     'HABITACIONES_URL',
     'PAGOS_URL',
     'DEPENDENCY_TIMEOUT_MS',
+    'RESTAURANTE_URL',
+    'SPA_URL',
   ],
   'pagos-notificaciones': [
     'SERVICE_TOKEN',

@@ -2,7 +2,7 @@
   "name": "proyecto-resort-soa",
   "version": "1.0.0",
   "private": true,
-  "description": "Hotel Resort Bahia Azul: seis servicios SOA integrados, Entregable 4",
+  "description": "Hotel Resort Bahía Azul: seis servicios SOA, portal y operación segura",
   "type": "module",
   "engines": {
     "node": ">=24 <25"
@@ -34,22 +34,27 @@
     "db:migrate:restaurante": "node --env-file=.env scripts/migrate-service.mjs restaurante",
     "start:spa-actividades": "node --env-file=.env scripts/start-service.mjs spa-actividades",
     "db:migrate:spa-actividades": "node --env-file=.env scripts/migrate-service.mjs spa-actividades",
-    "smoke:final": "node scripts/smoke.mjs --final"
+    "smoke:final": "node scripts/smoke.mjs --final",
+    "personal:demo": "node --env-file=.env scripts/personal-demo.mjs",
+    "postman:prepare": "node scripts/prepare-postman.mjs",
+    "smoke:operacion": "node scripts/operational-smoke.mjs",
+    "evidence:operacion": "node scripts/operational-smoke.mjs --recovery --performance"
   },
   "dependencies": {
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",
     "helmet": "^8.3.0",
-    "jose": "^6.2.18",
+    "jose": "^6.3.0",
     "pg": "^8.23.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
-    "@electric-sql/pglite": "^0.5.8",
+    "@electric-sql/pglite": "^0.5.17",
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.12.0",
-    "globals": "^17.13.0",
-    "prettier": "^3.9.9"
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "happy-dom": "^21.0.4",
+    "prettier": "^3.10.2"
   }
 }

@@ -7,7 +7,7 @@ import {
   parse,
   idempotencyKey,
 } from '../../shared/http.js';
-import { authenticate, serviceAuth } from '../../shared/security.js';
+import { authenticate, serviceAuth, staffAuth } from '../../shared/security.js';
 import { crearSchema, modificarSchema, idSchema } from './validation.js';
 import { createRepository } from './repository.js';
 import { createCoordinator } from './saga.js';
@@ -21,6 +21,7 @@ export function createApp({
   call,
 }) {
   const app = createHttpApp({ service: 'reservas', logger });
+  app.locals.serviceToken = config.SERVICE_TOKEN;
   const repository = createRepository(db, { clock });
   const coordinator = createCoordinator(repository, config, { call, logger });
   const auth = authenticate(tokens);
@@ -67,6 +68,14 @@ export function createApp({
       await repository.own(parse(idSchema, req.params.id), req.identity.sub),
     );
   });
+  app.get('/api/v1/reservas', auth, async (req, res) =>
+    res.json({ reservas: await repository.list(req.identity.sub) }),
+  );
+  app.get(
+    '/api/v1/reservas/personal/estadias',
+    ...staffAuth(tokens, config, ['RECEPCION', 'ADMIN'], call),
+    async (req, res) => res.json({ reservas: await repository.list() }),
+  );
 
   async function mutate(req, res, action, input, reservaId) {
     const key = idempotencyKey(req);

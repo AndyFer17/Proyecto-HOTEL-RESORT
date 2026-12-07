@@ -16,6 +16,7 @@ export const cargoSchema = z
     concepto: z.string().trim().min(1).max(200),
     monto: amountSchema,
     moneda: z.literal('PEN').default('PEN'),
+    operacionId: idSchema.optional(),
   })
   .strict();
 export const cargoUpdateSchema = z
@@ -40,4 +41,6 @@ export const notificationSchema = z
     tipo: z.enum(['ReservaConfirmada', 'PagoConfirmado']),
   })
   .strict();
-export const operationSchema = z.object({ operacionId: idSchema }).strict();
+export const operationSchema = z
+  .object({ operacionId: idSchema, permitirConsumos: z.boolean().optional() })
+  .strict();

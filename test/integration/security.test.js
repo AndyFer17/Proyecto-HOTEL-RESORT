@@ -45,7 +45,7 @@ test('verificación común rechaza algoritmo, audiencia, rol, tipo y sujeto no a
       .sign(key);
   assert.equal((await verifier.verify(await sign())).rol, 'HUESPED');
   for (const changes of [
-    { rol: 'ADMIN' },
+    { rol: 'SUPERUSUARIO' },
     { sub: 'no-uuid' },
     { aud: 'otro-sistema' },
     { typ: 'otro' },

@@ -4,11 +4,13 @@ import { rateLimit } from 'express-rate-limit';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { AppError } from './errors.js';
+import { instrument, metricsRoute } from './metrics.js';
 
 export const idSchema = z.string().uuid();
 
 export function createHttpApp({ service, logger = console, limit = 300 }) {
   const app = express();
+  instrument(app, service);
   app.disable('x-powered-by');
   app.set('query parser', 'simple');
   app.use(helmet());
@@ -56,6 +58,7 @@ export function createHttpApp({ service, logger = console, limit = 300 }) {
 }
 
 export function finishApp(app, { logger = console } = {}) {
+  metricsRoute(app, app.locals.serviceToken);
   app.use((req, res, next) =>
     next(new AppError(404, 'RUTA_NO_ENCONTRADA', 'La ruta no existe.')),
   );

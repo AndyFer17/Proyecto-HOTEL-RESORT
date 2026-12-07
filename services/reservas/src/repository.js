@@ -75,6 +75,14 @@ export function createRepository(db, { clock = () => new Date() } = {}) {
   }
   return {
     get,
+    async list(user) {
+      return (
+        await db.query(
+          `SELECT ${COLUMNS} FROM reservas.reservas ${user ? 'WHERE huesped_id=$1' : ''} ORDER BY creado_en DESC LIMIT 100`,
+          user ? [user] : [],
+        )
+      ).rows.map(reservation);
+    },
     async own(id, user) {
       const row = await get(id);
       if (!row || row.huespedId !== user.toLowerCase())

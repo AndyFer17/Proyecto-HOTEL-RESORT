@@ -91,7 +91,9 @@ jobs:
       - run: docker compose config --quiet
       - run: docker compose up --build --wait --wait-timeout 180
       - run: pnpm smoke
+      - run: pnpm personal:demo
       - run: pnpm smoke:final
+      - run: node scripts/operational-smoke.mjs --recovery
       - if: failure() && steps.setup.outcome == 'success'
         run: docker compose ps --all
       - if: failure() && steps.setup.outcome == 'success'

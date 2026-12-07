@@ -1,54 +1,10 @@
 {
-  "fechaUTC": "2026-12-07T04:22:44.883Z",
-  "herramienta": "Newman, ejecutor de colecciones Postman",
-  "coleccion": "Hotel Resort - Entregable 4 - Seis servicios SOA",
-  "estadisticas": {
-    "iterations": {
-      "total": 1,
-      "pending": 0,
-      "failed": 0
-    },
-    "items": {
-      "total": 30,
-      "pending": 0,
-      "failed": 0
-    },
-    "scripts": {
-      "total": 34,
-      "pending": 0,
-      "failed": 0
-    },
-    "prerequests": {
-      "total": 30,
-      "pending": 0,
-      "failed": 0
-    },
-    "requests": {
-      "total": 30,
-      "pending": 0,
-      "failed": 0
-    },
-    "tests": {
-      "total": 30,
-      "pending": 0,
-      "failed": 0
-    },
-    "assertions": {
-      "total": 49,
-      "pending": 0,
-      "failed": 0
-    },
-    "testScripts": {
-      "total": 30,
-      "pending": 0,
-      "failed": 0
-    },
-    "prerequestScripts": {
-      "total": 4,
-      "pending": 0,
-      "failed": 0
-    }
-  },
-  "fallos": [],
-  "nota": "Resumen sanitizado. No incluye variables, JWT, credenciales, cabeceras ni cuerpos."
+  "fecha": "2026-12-07T05:09:52.888Z",
+  "coleccion": "Resort-Entregable-4.postman_collection.json",
+  "peticionesDefinidas": 40,
+  "peticionesEjecutadas": 41,
+  "asercionesAprobadas": 69,
+  "fallos": 0,
+  "duracionMs": 5771,
+  "limite": "Resumen sanitizado. El informe crudo con cuerpos y tokens permanece en .local y no se publica."
 }

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 
 const gateway = process.env.TEST_GATEWAY_URL ?? 'http://127.0.0.1:8080';
 const bases = {
@@ -18,7 +19,7 @@ let token;
 async function request(
   service,
   path,
-  { method = 'GET', body, key, auth = true, direct = false } = {},
+  { method = 'GET', body, key, auth = true, direct = false, bearer } = {},
 ) {
   const response = await fetch(
     `${!direct && gateway ? gateway : bases[service]}${path}`,
@@ -26,7 +27,9 @@ async function request(
       method,
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(auth && token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(auth && (bearer ?? token)
+          ? { Authorization: `Bearer ${bearer ?? token}` }
+          : {}),
         ...(key ? { 'Idempotency-Key': key } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -146,7 +149,48 @@ async function reserve(range) {
   return confirmed;
 }
 const reservation = await reserve(dates(offset));
+if (final) {
+  const reception = await request(
+    'reservas',
+    '/api/v1/reservas/personal/estadias',
+    {
+      bearer: (
+        await request('clientes', '/api/v1/auth/login', {
+          method: 'POST',
+          body: JSON.parse(
+            await readFile(
+              new URL('../.local/personal-demo.json', import.meta.url),
+              'utf8',
+            ),
+          )
+            .filter((c) => c.rol === 'RECEPCION')
+            .map(({ email, password }) => ({ email, password }))[0],
+          auth: false,
+        })
+      ).body.accessToken,
+    },
+  );
+  assert.equal(reception.status, 200);
+}
 let extraTotal = 0n;
+const staffTokens = {};
+if (final) {
+  const credentials = JSON.parse(
+    await readFile(
+      new URL('../.local/personal-demo.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  for (const c of credentials) {
+    const login = await request('clientes', '/api/v1/auth/login', {
+      method: 'POST',
+      body: { email: c.email, password: c.password },
+      auth: false,
+    });
+    assert.equal(login.status, 200);
+    staffTokens[c.rol] = login.body.accessToken;
+  }
+}
 if (final) {
   for (const [service, choose, hora] of [
     ['restaurante', 0, '12:00'],
@@ -182,7 +226,35 @@ if (final) {
       body: data,
     });
     assert.equal(replay.body.servicioReservaId, done.servicioReservaId);
-    extraTotal += BigInt(done.total.replace('.', ''));
+    assert.equal(done.cargoId, null, 'reservar no cobra');
+    const consumption =
+      service === 'restaurante'
+        ? {
+            items: [
+              {
+                productoId: '44444444-4444-4444-8444-444444444401',
+                cantidad: 2,
+              },
+            ],
+          }
+        : {};
+    const consumed = await request(
+      service,
+      '/api/v1/' +
+        service +
+        '/personal/reservas/' +
+        done.servicioReservaId +
+        '/consumo',
+      {
+        method: 'POST',
+        key: randomUUID(),
+        body: consumption,
+        bearer: staffTokens[service === 'restaurante' ? 'RESTAURANTE' : 'SPA'],
+      },
+    );
+    assert.equal(consumed.status, 200, JSON.stringify(consumed.body));
+    assert.equal(consumed.body.estado, 'CONSUMIDA');
+    extraTotal += BigInt(consumed.body.detalleConsumo.total.replace('.', ''));
   }
   const protectedChange = await request(
     'reservas',

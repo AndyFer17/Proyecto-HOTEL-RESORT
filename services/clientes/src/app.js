@@ -11,6 +11,8 @@ import {
 } from './validation.js';
 import { createClientesRepository } from './repositories/clientes.js';
 import { createClientesService } from './domain/clientes.js';
+import { personalRoutes } from './personal.js';
+import { instrument, metricsRoute } from '../../shared/metrics.js';
 
 export async function createApp({
   db,
@@ -20,6 +22,7 @@ export async function createApp({
   authLimit = 30,
 }) {
   const app = express();
+  instrument(app, 'clientes');
   const repository = createClientesRepository(db);
   const service = await createClientesService(
     repository,
@@ -126,6 +129,10 @@ export async function createApp({
       await service.getProfile(parse(idSchema, req.params.id), req.identity),
     );
   });
+  if (config.SERVICE_TOKEN) {
+    personalRoutes(app, { db, tokens, config, authenticate });
+    metricsRoute(app, config.SERVICE_TOKEN);
+  }
   app.use((req, res, next) =>
     next(new AppError(404, 'RUTA_NO_ENCONTRADA', 'La ruta no existe.')),
   );

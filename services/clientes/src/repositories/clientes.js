@@ -11,6 +11,8 @@ function map(row) {
     rol: row.rol,
     creadoEn: row.creado_en,
     passwordHash: row.password_hash,
+    activo: row.activo,
+    versionAuth: row.version_auth,
   };
 }
 

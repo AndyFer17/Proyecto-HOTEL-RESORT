@@ -2,6 +2,9 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import { importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { AppError } from './errors.js';
+import { callService } from './client.js';
+
+export const roles = ['HUESPED', 'RECEPCION', 'RESTAURANTE', 'SPA', 'ADMIN'];
 
 export function serviceAuth(expected) {
   if (typeof expected !== 'string' || expected.length < 32)
@@ -41,7 +44,7 @@ export async function createVerifier(config) {
       });
       if (
         protectedHeader.typ !== 'JWT' ||
-        payload.rol !== 'HUESPED' ||
+        !roles.includes(payload.rol) ||
         !z.string().uuid().safeParse(payload.sub).success
       )
         throw new Error('Identidad inválida.');
@@ -50,7 +53,7 @@ export async function createVerifier(config) {
   };
 }
 
-export function authenticate(tokens) {
+export function authenticate(tokens, allowed = ['HUESPED']) {
   return async (req, res, next) => {
     const match = /^Bearer ([^\s]+)$/i.exec(req.get('authorization') ?? '');
     if (!match)
@@ -64,6 +67,39 @@ export function authenticate(tokens) {
     } catch {
       throw new AppError(401, 'TOKEN_INVALIDO', 'Token inválido o vencido.');
     }
+    if (!allowed.includes(req.identity.rol))
+      throw new AppError(
+        403,
+        'ROL_NO_AUTORIZADO',
+        'Tu rol no permite esta operación.',
+      );
     next();
   };
+}
+
+export function staffAuth(tokens, config, allowed, call = callService) {
+  const auth = authenticate(tokens, allowed);
+  return [
+    auth,
+    async (req, res, next) => {
+      // Comprobar baja/cambio de rol en Clientes en cada acceso del personal.
+      const result = await call(
+        config.CLIENTES_URL,
+        '/api/v1/interno/personal/verificar',
+        {
+          method: 'POST',
+          token: config.SERVICE_TOKEN,
+          traceId: req.traceId,
+          body: { token: req.get('authorization').split(' ')[1] },
+        },
+      );
+      if (result.body?.activo !== true || result.body?.rol !== req.identity.rol)
+        throw new AppError(
+          403,
+          'PERSONAL_INACTIVO',
+          'La autorización del personal ya no es válida.',
+        );
+      next();
+    },
+  ];
 }

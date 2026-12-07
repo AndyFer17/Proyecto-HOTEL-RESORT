@@ -15,9 +15,11 @@ import {
 import { createHabitacionesRepository } from './repositories/habitaciones.js';
 import { createHabitacionesService } from './domain/habitaciones.js';
 import { createServiceAuth } from './security/service-auth.js';
+import { instrument, metricsRoute } from '../../shared/metrics.js';
 
 export function createApp({ db, config, logger = console, clock }) {
   const app = express();
+  instrument(app, 'habitaciones');
   const repository = createHabitacionesRepository(db);
   const service = createHabitacionesService(repository, {
     ttlSeconds: config.BLOQUEO_TTL_SECONDS,
@@ -180,6 +182,7 @@ export function createApp({ db, config, logger = console, clock }) {
     },
   );
 
+  metricsRoute(app, config.SERVICE_TOKEN);
   app.use((req, res, next) =>
     next(new AppError(404, 'RUTA_NO_ENCONTRADA', 'La ruta no existe.')),
   );

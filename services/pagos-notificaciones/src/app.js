@@ -28,6 +28,7 @@ export function createApp({
   notificationSender,
 }) {
   const app = createHttpApp({ service: 'pagos-notificaciones', logger });
+  app.locals.serviceToken = config.SERVICE_TOKEN;
   const repo = createRepository(db);
   const user = authenticate(tokens);
   const internal = serviceAuth(config.SERVICE_TOKEN);
@@ -111,6 +112,8 @@ export function createApp({
     async (req, res) => {
       const input = parse(cargoSchema, req.body);
       const key = idempotencyKey(req);
+      const replay = await repo.replayCargo(key, input);
+      if (replay) return respond(res, replay);
       const r = await reservation(input.reservaId, req.traceId);
       if (!['PENDIENTE', 'CONFIRMADA'].includes(r.estado))
         throw new AppError(
@@ -147,7 +150,13 @@ export function createApp({
       await reservation(id, req.traceId);
       respond(
         res,
-        await repo.guardAccount(key, id, input.operacionId, req.traceId),
+        await repo.guardAccount(
+          key,
+          id,
+          input.operacionId,
+          req.traceId,
+          input.permitirConsumos,
+        ),
       );
     },
   );
@@ -165,6 +174,17 @@ export function createApp({
         ),
       );
     },
+  );
+  app.get(
+    '/api/v1/interno/cuentas/:reservaId/operacion/:operacionId',
+    internal,
+    async (req, res) =>
+      res.json(
+        await repo.verifyGuard(
+          parse(idSchema, req.params.reservaId),
+          parse(idSchema, req.params.operacionId),
+        ),
+      ),
   );
   app.patch(
     '/api/v1/interno/cargos/:id',

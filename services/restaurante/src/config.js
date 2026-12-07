@@ -13,6 +13,7 @@ const schema = z.object({
   JWT_ISSUER: z.string().default('resort-clientes'),
   JWT_AUDIENCE: z.string().default('resort-api'),
   SERVICE_TOKEN: z.string().min(32),
+  CLIENTES_URL: z.string().url().default('http://127.0.0.1:3001'),
   RESERVAS_URL: z.string().url(),
   PAGOS_URL: z.string().url(),
 });
