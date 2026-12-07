@@ -16,4 +16,8 @@ La suite focalizada de Restaurante y Spa/Actividades usa JWT real, SQL y HTTP, c
 
 Desglose de pruebas: Clientes 16, Habitaciones 20, Reservas 14, Pagos/Notificaciones 20, adicionales 14 (7 por dominio), integración/seguridad 10. Total 94.
 
-La evidencia SQL agregada no contiene identidades ni credenciales. La ejecución de Actions del PR se enlaza al concluir; los resultados locales anteriores se observaron directamente y no dependen de que exista un archivo de workflow.
+La evidencia SQL agregada no contiene identidades ni credenciales. La ejecución [47747584825 de GitHub Actions](https://github.com/AndyFer17/Proyecto-HOTEL-RESORT/actions/runs/47747584825) concluyó success para el commit 2c20171, con seis PostgreSQL por TCP y ambos smoke. Los resultados locales se observaron directamente. La comparación antes/después de reiniciar Restaurante y Spa conservó todos los agregados; véase evidencia-datos-final.json.
+
+## Ejecución de la colección final
+
+Newman ejecutó Resort-Entregable-4.postman_collection.json: 30 peticiones, 49 aserciones, cero fallos y cero pendientes. El resumen sanitizado está en evidencia-postman-final.json. El reporte crudo queda fuera de Git porque contiene variables de autenticación. No se incorporó Newman a las dependencias de producción.

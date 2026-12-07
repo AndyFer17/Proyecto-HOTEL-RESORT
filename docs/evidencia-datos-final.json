@@ -1,0 +1,85 @@
+{
+  "fechaUTC": "2026-12-07T04:11:35.981Z",
+  "entorno": "Docker local PostgreSQL 17, seis bases",
+  "dominios": [
+    {
+      "servicio": "Clientes",
+      "consulta": "SELECT count(*)::int AS registros FROM clientes.huespedes",
+      "resultado": [
+        {
+          "registros": 10
+        }
+      ]
+    },
+    {
+      "servicio": "Habitaciones",
+      "consulta": "SELECT count(*)::int AS registros FROM habitaciones.habitaciones",
+      "resultado": [
+        {
+          "registros": 6
+        }
+      ]
+    },
+    {
+      "servicio": "Reservas",
+      "consulta": "SELECT estado,count(*)::int AS registros FROM reservas.reservas GROUP BY estado ORDER BY estado",
+      "resultado": [
+        {
+          "estado": "CANCELADA",
+          "registros": 4
+        },
+        {
+          "estado": "CONFIRMADA",
+          "registros": 10
+        }
+      ]
+    },
+    {
+      "servicio": "Pagos",
+      "consulta": "SELECT origen,estado,count(*)::int AS registros FROM pagos.cargos GROUP BY origen,estado ORDER BY origen,estado",
+      "resultado": [
+        {
+          "origen": "HABITACION",
+          "estado": "ACTIVO",
+          "registros": 10
+        },
+        {
+          "origen": "HABITACION",
+          "estado": "ANULADO",
+          "registros": 4
+        },
+        {
+          "origen": "RESTAURANTE",
+          "estado": "ACTIVO",
+          "registros": 2
+        },
+        {
+          "origen": "SPA_ACTIVIDADES",
+          "estado": "ACTIVO",
+          "registros": 4
+        }
+      ]
+    },
+    {
+      "servicio": "Restaurante",
+      "consulta": "SELECT estado,count(*)::int AS registros FROM restaurante.reservas GROUP BY estado ORDER BY estado",
+      "resultado": [
+        {
+          "estado": "CONFIRMADA",
+          "registros": 2
+        }
+      ]
+    },
+    {
+      "servicio": "Spa/Actividades",
+      "consulta": "SELECT estado,count(*)::int AS registros FROM spa.reservas GROUP BY estado ORDER BY estado",
+      "resultado": [
+        {
+          "estado": "CONFIRMADA",
+          "registros": 4
+        }
+      ]
+    }
+  ],
+  "persistenciaTrasReinicio": true
+}

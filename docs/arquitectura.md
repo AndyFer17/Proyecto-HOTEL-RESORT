@@ -1,5 +1,7 @@
 # Arquitectura SOA del Hotel Resort
 
+La arquitectura final del Entregable 4 se describe en [entregable-4.md](entregable-4.md). Las secciones siguientes conservan la base de cuatro servicios de la Semana 15; Restaurante y Spa/Actividades ya se implementaron en la entrega final.
+
 ## Componentes implementados y límites
 
 El monorepositorio contiene cuatro servicios de negocio independientes, un Gateway Nginx y utilidades compartidas de transporte y seguridad. Cada dominio tiene un proceso, una base PostgreSQL, una cuenta propietaria para migraciones y un rol de aplicación para sus datos. No hay consultas SQL ni claves foráneas entre bases.

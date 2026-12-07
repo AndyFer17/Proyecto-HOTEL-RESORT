@@ -1008,7 +1008,7 @@
       "Titular": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["reservaId", "huespedId", "estado"],
+        "required": ["reservaId", "huespedId", "estado", "desde", "hasta"],
         "properties": {
           "reservaId": {
             "type": "string",
@@ -1028,6 +1028,14 @@
               "CANCELADA",
               "FALLIDA"
             ]
+          },
+          "desde": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date"
           }
         }
       },

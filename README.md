@@ -20,6 +20,7 @@ La entrega final incorpora Restaurante (API 3005, PostgreSQL 5437) y Spa/Activid
 
 La reserva del paquete registra el compromiso y el consumo correspondiente en la cuenta. El catálogo determina precio por persona y cupo en turnos fijos de una hora. No representa una orden de cocina ni una sesión físicamente atendida. Los cambios automáticos de estadía se rechazan si hay consumos adicionales activos, para no dejar turnos fuera de fechas ni cargos huérfanos.
 
+- [Informe final Word, Entregables 1 a 4](docs/entregables/Informe_Final_SOA_Hotel_Resort.docx).
 - [Arquitectura final y contratos](docs/entregable-4.md).
 - [Manual de instalación y defensa](docs/manual-final.md).
 - [Evidencia reproducible](docs/evidencia-entregable-4.md).
