@@ -118,7 +118,22 @@ export function createApp({
           'RESERVA_NO_ADMITE_CARGOS',
           'La reserva no admite cargos.',
         );
-      respond(res, await repo.createCargo(key, input, req.traceId));
+      respond(
+        res,
+        await repo.createCargo(key, input, req.traceId, async () => {
+          const current = await reservation(input.reservaId, req.traceId);
+          const allowed =
+            input.origen === 'HABITACION'
+              ? ['PENDIENTE', 'CONFIRMADA']
+              : ['CONFIRMADA'];
+          if (!allowed.includes(current.estado))
+            throw new AppError(
+              409,
+              'RESERVA_NO_ADMITE_CARGOS',
+              'La reserva no admite cargos.',
+            );
+        }),
+      );
     },
   );
   app.put(

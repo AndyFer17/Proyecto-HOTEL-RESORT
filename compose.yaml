@@ -258,6 +258,126 @@ services:
       retries: 15
     networks: [servicios, pagos-db]
 
+  restaurante-db:
+    <<: *db
+    environment:
+      POSTGRES_USER: restaurante_owner
+      POSTGRES_DB: restaurante
+      POSTGRES_PASSWORD: ${RESTAURANTE_OWNER_PASSWORD:?Ejecuta pnpm setup:dev}
+    ports: ['127.0.0.1:5437:5432']
+    volumes: [restaurante-data:/var/lib/postgresql/data]
+    networks: [restaurante-db]
+
+  restaurante-migrate:
+    image: resort-restaurante:final
+    build:
+      context: .
+      dockerfile: services/restaurante/Dockerfile
+    environment:
+      RESTAURANTE_MIGRATION_DATABASE_URL: postgresql://restaurante_owner:${RESTAURANTE_OWNER_PASSWORD}@restaurante-db:5432/restaurante
+      RESTAURANTE_APP_PASSWORD: ${RESTAURANTE_APP_PASSWORD}
+    command: [node, scripts/migrate-service.mjs, restaurante]
+    depends_on:
+      restaurante-db:
+        condition: service_healthy
+    networks: [restaurante-db]
+
+  restaurante:
+    <<: *api
+    image: resort-restaurante:final
+    build:
+      context: .
+      dockerfile: services/restaurante/Dockerfile
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      RESTAURANTE_PORT: 3005
+      RESTAURANTE_DATABASE_URL: postgresql://restaurante_app:${RESTAURANTE_APP_PASSWORD}@restaurante-db:5432/restaurante
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64}
+      JWT_ISSUER: resort-clientes
+      JWT_AUDIENCE: resort-api
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      RESERVAS_URL: http://reservas:3003
+      PAGOS_URL: http://pagos:3004
+    ports: ['127.0.0.1:3005:3005']
+    depends_on:
+      restaurante-migrate:
+        condition: service_completed_successfully
+      reservas:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3005/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    networks: [servicios, restaurante-db]
+
+  spa-db:
+    <<: *db
+    environment:
+      POSTGRES_USER: spa_owner
+      POSTGRES_DB: spa
+      POSTGRES_PASSWORD: ${SPA_OWNER_PASSWORD:?Ejecuta pnpm setup:dev}
+    ports: ['127.0.0.1:5438:5432']
+    volumes: [spa-data:/var/lib/postgresql/data]
+    networks: [spa-db]
+
+  spa-migrate:
+    image: resort-spa:final
+    build:
+      context: .
+      dockerfile: services/spa-actividades/Dockerfile
+    environment:
+      SPA_MIGRATION_DATABASE_URL: postgresql://spa_owner:${SPA_OWNER_PASSWORD}@spa-db:5432/spa
+      SPA_APP_PASSWORD: ${SPA_APP_PASSWORD}
+    command: [node, scripts/migrate-service.mjs, spa-actividades]
+    depends_on:
+      spa-db:
+        condition: service_healthy
+    networks: [spa-db]
+
+  spa:
+    <<: *api
+    image: resort-spa:final
+    build:
+      context: .
+      dockerfile: services/spa-actividades/Dockerfile
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      SPA_PORT: 3006
+      SPA_DATABASE_URL: postgresql://spa_app:${SPA_APP_PASSWORD}@spa-db:5432/spa
+      JWT_PUBLIC_KEY_BASE64: ${JWT_PUBLIC_KEY_BASE64}
+      JWT_ISSUER: resort-clientes
+      JWT_AUDIENCE: resort-api
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      RESERVAS_URL: http://reservas:3003
+      PAGOS_URL: http://pagos:3004
+    ports: ['127.0.0.1:3006:3006']
+    depends_on:
+      spa-migrate:
+        condition: service_completed_successfully
+      reservas:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3006/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    networks: [servicios, spa-db]
+
   gateway:
     image: nginx:1.28-alpine
     user: '101:101'
@@ -274,6 +394,10 @@ services:
     ports:
       - '127.0.0.1:8080:8080'
     depends_on:
+      restaurante:
+        condition: service_healthy
+      spa:
+        condition: service_healthy
       clientes:
         condition: service_healthy
       habitaciones:
@@ -290,6 +414,8 @@ services:
     networks: [servicios]
 
 volumes:
+  spa-data:
+  restaurante-data:
   clientes-data:
   habitaciones-data:
   reservas-data:
@@ -307,4 +433,8 @@ networks:
   reservas-db:
     driver: bridge
   pagos-db:
+    driver: bridge
+  restaurante-db:
+    driver: bridge
+  spa-db:
     driver: bridge

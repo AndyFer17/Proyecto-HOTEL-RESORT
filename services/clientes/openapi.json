@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - Clientes",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "description": "Servicio implementado. Errores uniformes y UUID. Los endpoints internos previstos requieren identidad de servicio independiente del JWT de huésped."
   },
   "servers": [

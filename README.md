@@ -1,10 +1,10 @@
 # Hotel Resort Bahía Azul
 
-Prototipo académico SOA con cuatro servicios de negocio: **Clientes, Habitaciones, Reservas y Pagos/Notificaciones**. Integra registro y autenticación, disponibilidad, reserva, cuenta de alojamiento, cobro simulado y avisos persistentes. Cada servicio ejecuta su proceso y conserva su propia base PostgreSQL.
+Prototipo académico SOA con seis servicios de negocio: **Clientes, Habitaciones, Reservas, Pagos/Notificaciones, Restaurante y Spa/Actividades**. Integra registro y autenticación, disponibilidad, reserva, cuenta de alojamiento, cobro simulado y avisos persistentes. Cada servicio ejecuta su proceso y conserva su propia base PostgreSQL.
 
 La política de esta demostración es **reserva confirmada con cargo pendiente y cobro al finalizar**. No se exige un pago para crear la reserva. Las reservas pagadas no pueden cancelarse automáticamente: responden 409 y requieren gestión manual. El flujo con anticipos o reembolsos reales queda fuera del prototipo.
 
-Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y Pagos rechaza arrancar con `NODE_ENV=production`. El prototipo no mueve dinero ni envía correo/SMS real. Restaurante, Spa/Actividades y frontend siguen pendientes.
+Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y Pagos rechaza arrancar con `NODE_ENV=production`. El prototipo no mueve dinero ni envía correo/SMS real. Restaurante y Spa/Actividades integran turnos y consumos de paquetes con la cuenta de la estadía. La interfaz de demostración es Postman; no se requiere un portal para ejecutar las APIs.
 
 | Componente           | Función                                             | Acceso local            |
 | -------------------- | --------------------------------------------------- | ----------------------- |
@@ -13,6 +13,16 @@ Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y P
 | Habitaciones         | Inventario, disponibilidad y bloqueos               | `127.0.0.1:3002`        |
 | Reservas             | Estadías, idempotencia, coordinación y recuperación | `127.0.0.1:3003`        |
 | Pagos/Notificaciones | Cuenta, cargos, pagos y avisos con reintento        | `127.0.0.1:3004`        |
+
+## Entregable 4 — Semana 18
+
+La entrega final incorpora Restaurante (API 3005, PostgreSQL 5437) y Spa/Actividades (API 3006, PostgreSQL 5438). Ejecuta `pnpm smoke:final` o importa [la colección final de 30 peticiones](postman/Resort-Entregable-4.postman_collection.json). El recorrido incluye habitación, menú para dos, masaje y kayak, cuatro cargos consolidados, pago y aviso simulados.
+
+La reserva del paquete registra el compromiso y el consumo correspondiente en la cuenta. El catálogo determina precio por persona y cupo en turnos fijos de una hora. No representa una orden de cocina ni una sesión físicamente atendida. Los cambios automáticos de estadía se rechazan si hay consumos adicionales activos, para no dejar turnos fuera de fechas ni cargos huérfanos.
+
+- [Arquitectura final y contratos](docs/entregable-4.md).
+- [Manual de instalación y defensa](docs/manual-final.md).
+- [Evidencia reproducible](docs/evidencia-entregable-4.md).
 
 ## Ejecutar la demostración
 
@@ -23,7 +33,7 @@ pnpm install --frozen-lockfile
 pnpm setup:dev
 docker compose config --quiet
 docker compose up --build --wait --wait-timeout 180
-pnpm smoke
+pnpm smoke:final
 ```
 
 `setup:dev` crea `.env` con claves RSA, token interno y contraseñas distintas de propietario y aplicación para cada base. No sobrescribe un archivo existente y no imprime secretos. Para regenerar explícitamente se puede ejecutar `pnpm setup:dev --force`; hacerlo no cambia contraseñas de volúmenes PostgreSQL existentes. Conserva las credenciales asociadas a los datos que necesites mantener.
@@ -38,7 +48,7 @@ docker compose logs reservas pagos
 docker compose down
 ```
 
-`down` conserva los cuatro volúmenes. No uses `down -v` si necesitas conservar huéspedes, reservas, cuentas o pagos. Una base creada por versiones anteriores con otro usuario/contraseña requiere migración explícita o un entorno nuevo; el setup no transforma esos volúmenes.
+`down` conserva los seis volúmenes. No uses `down -v` si necesitas conservar huéspedes, reservas, cuentas o pagos. Una base creada por versiones anteriores con otro usuario/contraseña requiere migración explícita o un entorno nuevo; el setup no transforma esos volúmenes.
 
 El Gateway expone HTTP solo en loopback. Para acceso remoto debe agregarse terminación TLS con certificado válido en un proxy de confianza y controlar los puertos directos; no se ofrece HTTPS comercial en esta demo. El acceso directo a 3001–3004 permite depuración local y debe mantenerse privado. El Gateway bloquea `/api/v1/interno`, pero las llamadas entre servicios usan sus direcciones internas y token compartido.
 
@@ -108,4 +118,4 @@ docs/                          Arquitectura, decisiones y evidencia
 - [Guion de defensa](docs/entrega-y-defensa.md).
 - [Colaboración](CONTRIBUTING.md).
 
-El informe académico plantea seis servicios y recomienda comenzar por estos cuatro. La implementación debe comprobarse con persistencia, comunicación, escenarios de fallo y evidencia reproducible. Quedan fuera los proveedores reales, reembolsos, cuentas de empleados, frontend y las extensiones de Restaurante y Spa/Actividades. No se presenta como plataforma lista para operación comercial.
+El informe académico plantea seis servicios; la tercera entrega implementó cuatro y la cuarta completa los dos dominios adicionales. La implementación debe comprobarse con persistencia, comunicación, escenarios de fallo y evidencia reproducible. Quedan fuera los proveedores reales, reembolsos, cuentas de empleados, frontend y la atención física y la gestión administrativa avanzada. No se presenta como plataforma lista para operación comercial.

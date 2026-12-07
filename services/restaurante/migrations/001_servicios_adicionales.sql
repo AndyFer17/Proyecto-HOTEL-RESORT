@@ -1,0 +1,10 @@
+BEGIN;
+CREATE SCHEMA IF NOT EXISTS restaurante;
+CREATE TABLE restaurante.schema_migrations(version integer PRIMARY KEY);
+CREATE TABLE restaurante.catalogo(id uuid PRIMARY KEY,nombre text NOT NULL,precio numeric(12,2) NOT NULL CHECK(precio>0),capacidad integer NOT NULL CHECK(capacidad>0),horarios text[] NOT NULL);
+CREATE TABLE restaurante.reservas(id uuid PRIMARY KEY,reserva_id uuid NOT NULL,huesped_id uuid NOT NULL,servicio_id uuid NOT NULL REFERENCES restaurante.catalogo(id),fecha text NOT NULL,hora text NOT NULL,personas integer NOT NULL CHECK(personas BETWEEN 1 AND 12),total numeric(12,2) NOT NULL CHECK(total>0),concepto text NOT NULL,estado text NOT NULL DEFAULT 'PENDIENTE' CHECK(estado IN ('PENDIENTE','CONFIRMADA','FALLIDA')),cargo_id uuid,clave uuid NOT NULL,huella text NOT NULL,trace_id uuid NOT NULL,lease uuid,lease_hasta timestamptz,error_codigo text,error_http integer,creada_en timestamptz NOT NULL DEFAULT now(),UNIQUE(huesped_id,clave));
+CREATE INDEX ON restaurante.reservas(servicio_id,fecha,hora);
+CREATE INDEX ON restaurante.reservas(estado,lease_hasta);
+INSERT INTO restaurante.catalogo VALUES ('22222222-2222-4222-8222-222222222201','Menu resort y reserva de mesa',85.00,20,ARRAY['12:00','14:00','19:00']);
+INSERT INTO restaurante.schema_migrations VALUES(1);
+COMMIT;

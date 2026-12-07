@@ -1,0 +1,1190 @@
+{
+  "info": {
+    "name": "Hotel Resort - Entregable 4 - Seis servicios SOA",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Demostracion final: alojamiento, restaurante, masaje y actividad, cuenta consolidada y pago/aviso SIMULADOS. Ejecutar en orden desde 01. Reintentos de turnos mediante Runner. No exportar tokens."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8080"
+    },
+    {
+      "key": "password",
+      "value": "Demo-academica-2026!"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "clienteId",
+      "value": ""
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "habitacionId",
+      "value": ""
+    },
+    {
+      "key": "reservaId",
+      "value": ""
+    },
+    {
+      "key": "pagoId",
+      "value": ""
+    },
+    {
+      "key": "notificacionId",
+      "value": ""
+    },
+    {
+      "key": "total",
+      "value": ""
+    },
+    {
+      "key": "saldo",
+      "value": ""
+    },
+    {
+      "key": "desde",
+      "value": ""
+    },
+    {
+      "key": "hasta",
+      "value": ""
+    },
+    {
+      "key": "reservaKey",
+      "value": ""
+    },
+    {
+      "key": "pagoKey",
+      "value": ""
+    },
+    {
+      "key": "rechazoKey",
+      "value": ""
+    },
+    {
+      "key": "cancelacionKey",
+      "value": ""
+    },
+    {
+      "key": "polls",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Gateway disponible",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health/ready"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('email', 'demo-' + pm.variables.replaceIn('{{$guid}}') + '@example.com');",
+              "for (const key of ['reservaKey', 'pagoKey', 'rechazoKey', 'cancelacionKey']) pm.collectionVariables.set(key, pm.variables.replaceIn('{{$guid}}'));",
+              "const start = new Date(); start.setUTCDate(start.getUTCDate() + 30 + Math.floor(Math.random() * 330));",
+              "const end = new Date(start); end.setUTCDate(end.getUTCDate() + 2);",
+              "pm.collectionVariables.set('desde', start.toISOString().slice(0, 10)); pm.collectionVariables.set('hasta', end.toISOString().slice(0, 10));",
+              "pm.collectionVariables.unset('accessToken'); pm.collectionVariables.set('polls', 0);",
+              "for(const k of ['rest','spa','kayak']){pm.collectionVariables.set(k+'Key',pm.variables.replaceIn('{{$guid}}'));pm.collectionVariables.unset(k+'Total');}pm.collectionVariables.set('extraPolls',0);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Registrar huesped ficticio",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/clientes",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"nombre\": \"Huesped Demo\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('clienteId', pm.response.json().clienteId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Iniciar sesion",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('accessToken', pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Consultar mi perfil",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/clientes/{{clienteId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Perfil propio', () => pm.expect(pm.response.json().email).to.eql(pm.collectionVariables.get('email')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Consultar disponibilidad",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/habitaciones/disponibilidad?desde={{desde}}&hasta={{hasta}}&personas=2"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const rooms = pm.response.json().habitaciones; pm.test('Hay inventario disponible', () => pm.expect(rooms.length).to.be.above(0)); if (rooms.length) pm.collectionVariables.set('habitacionId', rooms[0].habitacionId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Crear reserva con cargo pendiente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{reservaKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/reservas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"habitacionId\": \"{{habitacionId}}\",\n  \"desde\": \"{{desde}}\",\n  \"hasta\": \"{{hasta}}\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const r = pm.response.json(); pm.collectionVariables.set('reservaId', r.reservaId); pm.test('Reserva confirmada', () => pm.expect(r.estado).to.eql('CONFIRMADA')); pm.collectionVariables.set('total', r.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Repetir creacion sin duplicar",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{reservaKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/reservas",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"habitacionId\": \"{{habitacionId}}\",\n  \"desde\": \"{{desde}}\",\n  \"hasta\": \"{{hasta}}\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Mismo identificador', () => pm.expect(pm.response.json().reservaId).to.eql(pm.collectionVariables.get('reservaId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Consultar mi reserva",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/reservas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Propietario autenticado', () => pm.expect(pm.response.json().huespedId).to.eql(pm.collectionVariables.get('clienteId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Consultar catalogo rest",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/restaurante/catalogo",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Catalogo HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Reservar y cargar rest",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{restKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"22222222-2222-4222-8222-222222222201\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"12:00\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(!pm.collectionVariables.get('restKey'))pm.collectionVariables.set('restKey',pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Aceptada o confirmada',()=>pm.expect([201,202]).to.include(pm.response.code));",
+              "const b=pm.response.json();pm.collectionVariables.set('restId',b.servicioReservaId);if(b.estado==='CONFIRMADA')pm.collectionVariables.set('restTotal',b.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Esperar cargo confirmado rest",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas/{{restId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Consulta HTTP 200',()=>pm.response.to.have.status(200));",
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno y cargo confirmados',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('restTotal',b.total);pm.collectionVariables.set('extraPolls',0);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Repetir sin duplicar rest",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{restKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"22222222-2222-4222-8222-222222222201\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"12:00\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Replay HTTP 201',()=>pm.response.to.have.status(201));",
+              "pm.test('Mismo turno',()=>pm.expect(pm.response.json().servicioReservaId).to.eql(pm.collectionVariables.get('restId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Consultar catalogo spa",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/catalogo",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Catalogo HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Reservar y cargar spa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{spaKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"33333333-3333-4333-8333-333333333301\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"10:00\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(!pm.collectionVariables.get('spaKey'))pm.collectionVariables.set('spaKey',pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Aceptada o confirmada',()=>pm.expect([201,202]).to.include(pm.response.code));",
+              "const b=pm.response.json();pm.collectionVariables.set('spaId',b.servicioReservaId);if(b.estado==='CONFIRMADA')pm.collectionVariables.set('spaTotal',b.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 Esperar cargo confirmado spa",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/reservas/{{spaId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Consulta HTTP 200',()=>pm.response.to.have.status(200));",
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno y cargo confirmados',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('spaTotal',b.total);pm.collectionVariables.set('extraPolls',0);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 Repetir sin duplicar spa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{spaKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"33333333-3333-4333-8333-333333333301\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"10:00\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Replay HTTP 201',()=>pm.response.to.have.status(201));",
+              "pm.test('Mismo turno',()=>pm.expect(pm.response.json().servicioReservaId).to.eql(pm.collectionVariables.get('spaId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17 Consultar catalogo kayak",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/catalogo",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Catalogo HTTP 200',()=>pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18 Reservar y cargar kayak",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{kayakKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"33333333-3333-4333-8333-333333333302\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"14:00\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(!pm.collectionVariables.get('kayakKey'))pm.collectionVariables.set('kayakKey',pm.variables.replaceIn('{{$guid}}'));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Aceptada o confirmada',()=>pm.expect([201,202]).to.include(pm.response.code));",
+              "const b=pm.response.json();pm.collectionVariables.set('kayakId',b.servicioReservaId);if(b.estado==='CONFIRMADA')pm.collectionVariables.set('kayakTotal',b.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 Esperar cargo confirmado kayak",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/reservas/{{kayakId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Consulta HTTP 200',()=>pm.response.to.have.status(200));",
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno y cargo confirmados',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('kayakTotal',b.total);pm.collectionVariables.set('extraPolls',0);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 Repetir sin duplicar kayak",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{kayakKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"33333333-3333-4333-8333-333333333302\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"14:00\",\n  \"personas\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Replay HTTP 201',()=>pm.response.to.have.status(201));",
+              "pm.test('Mismo turno',()=>pm.expect(pm.response.json().servicioReservaId).to.eql(pm.collectionVariables.get('kayakId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 Consultar cuenta consolidada",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const c=pm.response.json();pm.collectionVariables.set('saldo',c.saldo);const cents=v=>BigInt(v.replace('.',''));const sum=['total','restTotal','spaTotal','kayakTotal'].reduce((a,k)=>a+cents(pm.collectionVariables.get(k)),0n);pm.test('Cuenta consolidada exacta',()=>pm.expect(cents(c.saldo).toString()).to.eql(sum.toString()));pm.test('Cuatro cargos',()=>pm.expect(c.cargos.filter(x=>x.estado==='ACTIVO').length).to.eql(4));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Simular pago rechazado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{rechazoKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/pagos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"monto\": \"{{saldo}}\",\n  \"metodo\": \"SIMULADO\",\n  \"tokenPago\": \"tok_rechazado\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Rechazado sin cobrar', () => pm.expect(pm.response.json().estado).to.eql('RECHAZADO'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Verificar saldo tras rechazo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Saldo conservado', () => pm.expect(pm.response.json().saldo).to.eql(pm.collectionVariables.get('saldo')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Simular pago aprobado",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{pagoKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/pagos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"monto\": \"{{saldo}}\",\n  \"metodo\": \"SIMULADO\",\n  \"tokenPago\": \"tok_aprobado\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const p = pm.response.json(); pm.test('Aprobado', () => pm.expect(p.estado).to.eql('APROBADO')); pm.collectionVariables.set('pagoId', p.pagoId); pm.collectionVariables.set('notificacionId', p.notificacionId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Repetir pago sin cobrar dos veces",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{pagoKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/pagos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"monto\": \"{{saldo}}\",\n  \"metodo\": \"SIMULADO\",\n  \"tokenPago\": \"tok_aprobado\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.test('Mismo pago', () => pm.expect(pm.response.json().pagoId).to.eql(pm.collectionVariables.get('pagoId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Cuenta pagada",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Sin saldo pendiente', () => pm.expect(pm.response.json().saldo).to.eql('0.00'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 Esperar aviso simulado persistente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/notificaciones/{{notificacionId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const n = pm.response.json(); const polls = Number(pm.collectionVariables.get('polls') || 0);",
+              "if (n.estado !== 'ENVIADA' && polls < 20) { pm.collectionVariables.set('polls', polls + 1); setTimeout(() => pm.execution.setNextRequest(pm.info.requestName), 500); } else { pm.test('Aviso enviado por simulador', () => pm.expect(n.estado).to.eql('ENVIADA')); pm.collectionVariables.set('polls', 0); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 Rechazar cancelacion de reserva pagada",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cancelacionKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/reservas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 Rechazar cuenta sin JWT",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 Ocultar ruta interna desde Gateway",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/interno/reservas/{{reservaId}}/titular"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

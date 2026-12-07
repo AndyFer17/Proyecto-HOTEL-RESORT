@@ -56,3 +56,13 @@ Nginx enruta las APIs públicas y oculta rutas internas. Todos los puertos publi
 Se utilizan bridges independientes con publicación en loopback, en lugar de redes marcadas `internal`, para permitir smoke y desarrollo desde el host. Se conserva la separación de dominios, sin prometer bloqueo de salida a Internet. Referencia: [redes de Docker Compose](https://docs.docker.com/compose/how-tos/networking/#internal-networks).
 
 El lanzador local filtra el entorno por servicio. Los verificadores no heredan la clave de firma ni secretos de los otros dominios; Compose también entrega credenciales explícitas por proceso. `.env` no se incorpora a las imágenes y el setup nunca imprime sus valores.
+
+## ADR 009 — Alcance final de seis dominios
+
+En el Entregable 4 se incorporan Restaurante y Spa/Actividades con procesos y PostgreSQL propios. Comparten un componente técnico de turnos, sin compartir tablas ni credenciales. Cada servicio reserva un paquete del catálogo con precio por persona y registra su consumo pendiente mediante HTTP en Pagos. Horarios fijos de una hora y cupo transaccional por catálogo evitan solapamientos de capacidad.
+
+Los turnos pertenecen a una estadía propia confirmada, con fecha dentro de [desde,hasta). La operación local PENDIENTE retiene cupo hasta registrar el cargo. La clave estable es el UUID del turno; el worker usa lease y reintenta tras caída o respuesta perdida. Solo CONFIRMADA devuelve 201. Un fallo definitivo libera cupo con FALLIDA y mantiene historial.
+
+Pagos revalida el estado de la estadía bajo el mismo lock de cuenta que protege pagos/cambios. La existencia de cargos adicionales activos bloquea modificaciones y cancelaciones automáticas de estadía (409 CONSUMOS_COMPROMETIDOS). Este contrato evita desajustar fechas o anular solo alojamiento dejando servicios comprometidos. No se ofrece un flujo de devolución ni anulación de paquetes como si fuera una capacidad implementada.
+
+Las pruebas de los nuevos dominios usan JWT real, SQL y HTTP; las dependencias se simulan en la suite focalizada. El smoke final ejecuta las seis APIs reales sobre Docker/PostgreSQL y Gateway. Los resultados se registran separadamente.

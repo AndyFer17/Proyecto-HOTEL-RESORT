@@ -222,7 +222,7 @@ export function createRepository(db) {
         );
       return mapCargo(r);
     },
-    async createCargo(key, input, traceId) {
+    async createCargo(key, input, traceId, verifyReservation = async () => {}) {
       return idempotent(db, 'servicio:crear-cargo', key, input, async (tx) => {
         const guard = await lockAccount(tx, input.reservaId);
         if (guard.operacion_id)
@@ -231,6 +231,7 @@ export function createRepository(db) {
             'La cuenta tiene una operacion en curso.',
           );
         await requireUnpaid(tx, input.reservaId);
+        await verifyReservation();
         const prior = (
           await tx.query(
             `SELECT ${cargoColumns} FROM pagos.cargos WHERE origen=$1 AND origen_id=$2`,
@@ -294,6 +295,15 @@ export function createRepository(db) {
         async (tx) => {
           const guard = await lockAccount(tx, id);
           await requireUnpaid(tx, id);
+          const extras = await tx.query(
+            "SELECT cargo_id FROM pagos.cargos WHERE reserva_id=$1 AND origen<>'HABITACION' AND estado='ACTIVO' LIMIT 1",
+            [id],
+          );
+          if (extras.rows.length)
+            throw conflict(
+              'CONSUMOS_COMPROMETIDOS',
+              'La estadia tiene consumos adicionales comprometidos. No admite cambios automaticos.',
+            );
           if (guard.operacion_id && guard.operacion_id !== operationId)
             throw conflict(
               'CUENTA_EN_OPERACION',

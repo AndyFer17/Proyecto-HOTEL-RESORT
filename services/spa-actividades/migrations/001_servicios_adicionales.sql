@@ -1,0 +1,11 @@
+BEGIN;
+CREATE SCHEMA IF NOT EXISTS spa;
+CREATE TABLE spa.schema_migrations(version integer PRIMARY KEY);
+CREATE TABLE spa.catalogo(id uuid PRIMARY KEY,nombre text NOT NULL,precio numeric(12,2) NOT NULL CHECK(precio>0),capacidad integer NOT NULL CHECK(capacidad>0),horarios text[] NOT NULL);
+CREATE TABLE spa.reservas(id uuid PRIMARY KEY,reserva_id uuid NOT NULL,huesped_id uuid NOT NULL,servicio_id uuid NOT NULL REFERENCES spa.catalogo(id),fecha text NOT NULL,hora text NOT NULL,personas integer NOT NULL CHECK(personas BETWEEN 1 AND 12),total numeric(12,2) NOT NULL CHECK(total>0),concepto text NOT NULL,estado text NOT NULL DEFAULT 'PENDIENTE' CHECK(estado IN ('PENDIENTE','CONFIRMADA','FALLIDA')),cargo_id uuid,clave uuid NOT NULL,huella text NOT NULL,trace_id uuid NOT NULL,lease uuid,lease_hasta timestamptz,error_codigo text,error_http integer,creada_en timestamptz NOT NULL DEFAULT now(),UNIQUE(huesped_id,clave));
+CREATE INDEX ON spa.reservas(servicio_id,fecha,hora);
+CREATE INDEX ON spa.reservas(estado,lease_hasta);
+INSERT INTO spa.catalogo VALUES ('33333333-3333-4333-8333-333333333301','Masaje relajante',120.00,4,ARRAY['10:00','12:00','14:00','16:00']);
+INSERT INTO spa.catalogo VALUES ('33333333-3333-4333-8333-333333333302','Actividad kayak',75.00,8,ARRAY['10:00','14:00']);
+INSERT INTO spa.schema_migrations VALUES(1);
+COMMIT;

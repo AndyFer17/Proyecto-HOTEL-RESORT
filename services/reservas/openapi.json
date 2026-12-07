@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - Reservas",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "description": "Servicio implementado con saga durable y recuperacion por worker. Politica academica: registrar cargo al confirmar y cobrar al final; crear una reserva nunca ejecuta un pago. Los importes proceden de Habitaciones. APIs propias requieren JWT HUESPED RS256; APIs internas identidad de servicio."
   },
   "servers": [
@@ -646,7 +646,7 @@
     "/api/v1/interno/reservas/{id}/titular": {
       "get": {
         "summary": "Consultar identidad y estado para otro servicio",
-        "description": "Requiere SERVICE_TOKEN. Un JWT de huesped no autoriza esta operacion.",
+        "description": "Requiere SERVICE_TOKEN. Un JWT de huesped no autoriza esta operacion. Devuelve tambien desde y hasta (ISO date) para validar turnos dentro de la estadia.",
         "security": [
           {
             "serviceAuth": []

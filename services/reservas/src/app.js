@@ -57,6 +57,8 @@ export function createApp({
         reservaId: row.reservaId,
         huespedId: row.huespedId,
         estado: row.estado,
+        desde: row.desde,
+        hasta: row.hasta,
       });
     },
   );

@@ -1,5 +1,10 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
-import { existsSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  writeFileSync,
+  readFileSync,
+  appendFileSync,
+} from 'node:fs';
 
 const force = process.argv.includes('--force');
 if (existsSync('.env') && !force) {
@@ -64,4 +69,59 @@ if (existsSync('.env') && !force) {
     console.log(
       'Se regeneraron credenciales. Los volumenes PostgreSQL existentes conservan sus contraseñas anteriores.',
     );
+}
+
+// Ampliacion aditiva: conserva los secretos y volumenes de los primeros cuatro dominios.
+const existing = Object.fromEntries(
+  readFileSync('.env', 'utf8')
+    .split(/\r?\n/)
+    .filter((l) => l.includes('='))
+    .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+);
+const additions = {};
+for (const [name, prefix, port, api] of [
+  ['restaurante', 'RESTAURANTE', 5437, 3005],
+  ['spa', 'SPA', 5438, 3006],
+]) {
+  const owner =
+    existing[prefix + '_OWNER_PASSWORD'] ?? randomBytes(24).toString('hex');
+  const app =
+    existing[prefix + '_APP_PASSWORD'] ?? randomBytes(24).toString('hex');
+  for (const [key, value] of Object.entries({
+    [prefix + '_OWNER_PASSWORD']: owner,
+    [prefix + '_APP_PASSWORD']: app,
+    [prefix + '_PORT']: String(api),
+    [prefix + '_MIGRATION_DATABASE_URL']:
+      'postgresql://' +
+      name +
+      '_owner:' +
+      owner +
+      '@127.0.0.1:' +
+      port +
+      '/' +
+      name,
+    [prefix + '_DATABASE_URL']:
+      'postgresql://' +
+      name +
+      '_app:' +
+      app +
+      '@127.0.0.1:' +
+      port +
+      '/' +
+      name,
+  }))
+    if (!existing[key]) additions[key] = value;
+}
+if (Object.keys(additions).length) {
+  appendFileSync(
+    '.env',
+    '\n' +
+      Object.entries(additions)
+        .map(([k, v]) => k + '=' + v)
+        .join('\n') +
+      '\n',
+  );
+  console.log(
+    'Configuracion de Restaurante y Spa agregada sin reemplazar credenciales anteriores.',
+  );
 }

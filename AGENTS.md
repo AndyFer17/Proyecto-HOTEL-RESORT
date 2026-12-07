@@ -1,6 +1,6 @@
 # Contexto del proyecto
 
-Proyecto académico UTP Hotel Resort Bahía Azul, Arquitectura Orientada al Servicio. El alcance actual son cuatro servicios de negocio: Clientes, Habitaciones, Reservas y Pagos/Notificaciones. Restaurante, Spa/Actividades y portal completo son extensiones. Leer README y docs/decisiones.md antes de cambiar políticas.
+Proyecto académico UTP Hotel Resort Bahía Azul, Arquitectura Orientada al Servicio. El Entregable 4 incorpora seis servicios de negocio: Clientes, Habitaciones, Reservas, Pagos/Notificaciones, Restaurante y Spa/Actividades. Postman es la interfaz de demostración. Leer README y docs/decisiones.md antes de cambiar políticas.
 
 ## Invariantes
 
@@ -17,10 +17,10 @@ Proyecto académico UTP Hotel Resort Bahía Azul, Arquitectura Orientada al Serv
 
 ## Trabajo y validación
 
-Usar ramas codex/ y PR para revisión. No fusionar sin una instrucción explícita del propietario. El usuario autorizó completar los cuatro servicios y publicarlos en GitHub, manteniendo coherencia con el informe.
+Usar ramas codex/ y PR para revisión. No fusionar sin una instrucción explícita del propietario. El usuario autorizó completar los seis servicios y publicarlos en GitHub, manteniendo coherencia con el informe.
 
-Comandos: pnpm install --frozen-lockfile, pnpm check, pnpm audit --prod --audit-level=high. pnpm test usa PGlite si no hay TEST_*_DATABASE_URL. CI configura cuatro PostgreSQL reales y arranca Compose con smoke de extremo a extremo. Verificar el resultado de la ejecución, sin confundir pruebas definidas con pruebas aprobadas.
+Comandos: pnpm install --frozen-lockfile, pnpm check, pnpm audit --prod --audit-level=high. pnpm test usa PGlite si no hay TEST_*_DATABASE_URL. CI configura seis PostgreSQL reales y arranca Compose con smoke de extremo a extremo. Verificar el resultado de la ejecución, sin confundir pruebas definidas con pruebas aprobadas.
 
 pnpm setup:dev conserva .env existente; --force regenera secretos y puede requerir reconciliar las contraseñas de volúmenes ya creados. No borrar volúmenes del usuario para resolverlo por cuenta propia.
 
-Actualizar docs y los cuatro OpenAPI cuando cambien contratos. Dejar en la descripción del PR qué cambió, pruebas realizadas, estado de CI y límites académicos reales.
+Actualizar docs y los seis OpenAPI cuando cambien contratos. Dejar en la descripción del PR qué cambió, pruebas realizadas, estado de CI y límites académicos reales.

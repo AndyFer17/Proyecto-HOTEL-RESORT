@@ -8,6 +8,12 @@ const bases = {
   reservas: process.env.TEST_RESERVAS_URL ?? 'http://127.0.0.1:3003',
   pagos: process.env.TEST_PAGOS_URL ?? 'http://127.0.0.1:3004',
 };
+const final = process.argv.includes('--final');
+if (final)
+  Object.assign(bases, {
+    restaurante: process.env.TEST_RESTAURANTE_URL ?? 'http://127.0.0.1:3005',
+    'spa-actividades': process.env.TEST_SPA_URL ?? 'http://127.0.0.1:3006',
+  });
 let token;
 async function request(
   service,
@@ -140,10 +146,68 @@ async function reserve(range) {
   return confirmed;
 }
 const reservation = await reserve(dates(offset));
+let extraTotal = 0n;
+if (final) {
+  for (const [service, choose, hora] of [
+    ['restaurante', 0, '12:00'],
+    ['spa-actividades', 0, '10:00'],
+    ['spa-actividades', 1, '14:00'],
+  ]) {
+    const catalog = await request(service, '/api/v1/' + service + '/catalogo');
+    assert.equal(catalog.status, 200);
+    const item = catalog.body.servicios[choose];
+    const key = randomUUID();
+    const data = {
+      reservaId: reservation.reservaId,
+      servicioId: item.servicioId,
+      fecha: reservation.desde,
+      hora,
+      personas: 2,
+    };
+    const create = await request(service, '/api/v1/' + service + '/reservas', {
+      method: 'POST',
+      key,
+      body: data,
+    });
+    assert.ok([201, 202].includes(create.status));
+    const done = await waitFor(
+      service,
+      '/api/v1/' + service + '/reservas/' + create.body.servicioReservaId,
+      (r) => r.status === 200 && r.body.estado === 'CONFIRMADA',
+      'turno y consumo ' + service,
+    );
+    const replay = await request(service, '/api/v1/' + service + '/reservas', {
+      method: 'POST',
+      key,
+      body: data,
+    });
+    assert.equal(replay.body.servicioReservaId, done.servicioReservaId);
+    extraTotal += BigInt(done.total.replace('.', ''));
+  }
+  const protectedChange = await request(
+    'reservas',
+    '/api/v1/reservas/' + reservation.reservaId,
+    { method: 'DELETE', key: randomUUID() },
+  );
+  assert.equal(
+    protectedChange.status,
+    409,
+    'consumos comprometidos protegen cancelacion',
+  );
+}
 const accountPath = `/api/v1/cuentas/${reservation.reservaId}`;
 const account = await request('pagos', accountPath);
 assert.equal(account.status, 200);
-assert.equal(account.body.saldo, reservation.total);
+const cents = BigInt(reservation.total.replace('.', '')) + extraTotal;
+assert.equal(
+  account.body.saldo,
+  (cents / 100n).toString() + '.' + (cents % 100n).toString().padStart(2, '0'),
+);
+if (final)
+  assert.equal(
+    account.body.cargos.filter((c) => c.estado === 'ACTIVO').length,
+    4,
+  );
 const unauthorized = await request('pagos', accountPath, { auth: false });
 assert.equal(unauthorized.status, 401);
 
@@ -213,5 +277,5 @@ await waitFor(
 );
 
 console.log(
-  `Smoke OK: cuatro APIs, ${gateway ? 'gateway, ' : ''}registro/login, disponibilidad, reserva idempotente, cuenta, pago rechazado/aprobado, aviso persistente y cancelacion.`,
+  `Smoke OK: ${final ? 'seis APIs, restaurante, spa y actividades, cuenta consolidada' : 'cuatro APIs'}, ${gateway ? 'gateway, ' : ''}registro/login, disponibilidad, reserva idempotente, cuenta, pago rechazado/aprobado, aviso persistente y cancelacion.`,
 );

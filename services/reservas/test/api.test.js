@@ -294,6 +294,8 @@ test('migraciones repetibles, readiness y permisos de endpoints', async (t) => {
       reservaId: created.body.reservaId,
       huespedId: user,
       estado: 'CONFIRMADA',
+      desde: created.body.desde,
+      hasta: created.body.hasta,
     },
   );
 });
