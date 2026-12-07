@@ -13,6 +13,8 @@ Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y P
 | Habitaciones         | Inventario, disponibilidad y bloqueos               | `127.0.0.1:3002`        |
 | Reservas             | Estadías, idempotencia, coordinación y recuperación | `127.0.0.1:3003`        |
 | Pagos/Notificaciones | Cuenta, cargos, pagos y avisos con reintento        | `127.0.0.1:3004`        |
+| Restaurante          | Turnos y consumo de menú                            | `127.0.0.1:3005`        |
+| Spa/Actividades      | Masaje y kayak con cupos                            | `127.0.0.1:3006`        |
 
 ## Entregable 4 — Semana 18
 
@@ -55,11 +57,11 @@ El Gateway expone HTTP solo en loopback. Para acceso remoto debe agregarse termi
 
 ## Probar con Postman
 
-Importa [la colección de cuatro servicios](postman/Resort-Cuatro-Servicios.postman_collection.json) y ejecútala en orden con `baseUrl=http://127.0.0.1:8080`. Genera datos ficticios, guarda el JWT y los identificadores en variables y recorre registro → login → disponibilidad → reserva → cuenta → pago rechazado → pago aprobado → aviso → cancelación rechazada de una reserva pagada.
+Importa [la colección final de seis servicios](postman/Resort-Entregable-4.postman_collection.json) y ejecútala en orden con `baseUrl=http://127.0.0.1:8080`. Genera datos ficticios, guarda el JWT y los identificadores en variables y recorre registro → login → disponibilidad → reserva → restaurante → masaje → kayak → cuenta → pago rechazado → pago aprobado → aviso → cancelación rechazada de una reserva pagada.
 
 El pago usa `metodo=SIMULADO` y `tokenPago=tok_aprobado` o `tok_rechazado`. Son instrucciones del proveedor de prueba y no credenciales reales. Elimina `accessToken` y datos de ejecución antes de exportar una colección para compartirla. La colección antigua de Clientes se conserva para sus escenarios específicos.
 
-Los contratos completos están en `services/*/openapi.json`. Las operaciones públicas principales son:
+La colección de cuatro servicios se conserva para reproducir la Semana 15. Los contratos completos están en `services/*/openapi.json`. Las operaciones públicas principales son:
 
 | Servicio             | Operaciones                                                                                |
 | -------------------- | ------------------------------------------------------------------------------------------ |
@@ -75,16 +77,18 @@ Reservas toma al huésped del `sub` del JWT; el cliente no envía `huespedId`. L
 ```sh
 pnpm install --frozen-lockfile
 pnpm setup:dev
-docker compose up -d clientes-db habitaciones-db reservas-db pagos-db
+docker compose up -d clientes-db habitaciones-db reservas-db pagos-db restaurante-db spa-db
 pnpm db:migrate
 pnpm db:migrate:habitaciones
 pnpm db:migrate:reservas
 pnpm db:migrate:pagos
+pnpm db:migrate:restaurante
+pnpm db:migrate:spa-actividades
 ```
 
-Abre cuatro terminales y ejecuta respectivamente `pnpm start`, `pnpm start:habitaciones`, `pnpm start:reservas` y `pnpm start:pagos`. Sus variantes `dev`, `dev:habitaciones`, `dev:reservas` y `dev:pagos` activan watch. El lanzador filtra el entorno de cada proceso para que no herede claves privadas ni credenciales de otros dominios. Para ejecutar el smoke sin Gateway, configura `TEST_GATEWAY_URL` como cadena vacía. Por defecto prueba el Gateway y las cuatro APIs de Compose.
+Abre seis terminales y ejecuta respectivamente `pnpm start`, `pnpm start:habitaciones`, `pnpm start:reservas`, `pnpm start:pagos`, `pnpm start:restaurante` y `pnpm start:spa-actividades`. Sus variantes `dev`, `dev:habitaciones`, `dev:reservas` y `dev:pagos` activan watch. El lanzador filtra el entorno de cada proceso para que no herede claves privadas ni credenciales de otros dominios. Para ejecutar el smoke sin Gateway, configura `TEST_GATEWAY_URL` como cadena vacía. El smoke base conserva el recorrido de cuatro dominios; `pnpm smoke:final` comprueba las seis APIs y los cargos adicionales.
 
-Las bases locales se publican en 5433–5436. Cada `*_MIGRATION_DATABASE_URL` usa propietario; `DATABASE_URL` y los otros `*_DATABASE_URL` usan roles de aplicación. `.env.example` documenta todas las variables sin proporcionar secretos válidos.
+Las bases locales se publican en 5433–5438. Cada `*_MIGRATION_DATABASE_URL` usa propietario; `DATABASE_URL` y los otros `*_DATABASE_URL` usan roles de aplicación. `.env.example` documenta todas las variables sin proporcionar secretos válidos.
 
 ## Comprobaciones y evidencia
 
@@ -94,7 +98,7 @@ pnpm test:coverage
 pnpm audit --prod --audit-level=high
 ```
 
-`check` ejecuta ESLint, Prettier, validación de los cuatro OpenAPI y suites por servicio más integración. Las suites pueden usar PGlite sin servidor externo; CI configura cuatro bases PostgreSQL reales mediante `TEST_DATABASE_URL`, `TEST_HABITACIONES_DATABASE_URL`, `TEST_RESERVAS_DATABASE_URL` y `TEST_PAGOS_DATABASE_URL`.
+`check` ejecuta ESLint, Prettier, validación de los seis OpenAPI y suites por servicio más integración. Las suites pueden usar PGlite sin servidor externo; CI configura seis bases PostgreSQL reales mediante `TEST_DATABASE_URL`, `TEST_HABITACIONES_DATABASE_URL`, `TEST_RESERVAS_DATABASE_URL` `TEST_PAGOS_DATABASE_URL`, `TEST_RESTAURANTE_DATABASE_URL` y `TEST_SPA_DATABASE_URL`.
 
 GitHub Actions también construye e inicia Compose y ejecuta el smoke contra APIs y Gateway. La presencia de archivos y pruebas no acredita una ejecución aprobada: consulta el resultado de esta rama y [las pautas de evidencia](docs/pruebas.md). Solo apunta las suites a bases exclusivas de prueba.
 
@@ -105,6 +109,9 @@ services/clientes/              Identidad y huéspedes
 services/habitaciones/          Inventario y bloqueos
 services/reservas/              Estadías y coordinación recuperable
 services/pagos-notificaciones/  Cargos, cobros y avisos
+services/restaurante/           Turnos y consumo de menú
+services/spa-actividades/       Turnos de masaje y kayak
+test/final/                    Reintentos y cupos de adicionales
 services/shared/                Errores, HTTP, seguridad y utilidades comunes
 test/integration/               Escenarios entre los cuatro servicios
 scripts/                       Setup, migraciones, lanzadores, contratos y smoke

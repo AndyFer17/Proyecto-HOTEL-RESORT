@@ -28,12 +28,12 @@ El registro informa 409 si el correo existe; esto permite enumeración de correo
 - No se habilita `trust proxy` automáticamente. Si se agrega un proxy, configurar solo los saltos confiables para conservar límites por IP correctos.
 - No se habilita CORS para un frontend inexistente. Al construirlo, definir explícitamente orígenes permitidos.
 - El contenedor de aplicación corre como usuario `node`, con sistema de archivos de solo lectura y sin privilegios nuevos.
-- Compose separa propietario de migraciones y rol de aplicación en cada una de cuatro bases. Solo el migrador recibe credenciales del propietario; el runtime recibe permisos de datos sobre su esquema y no privilegios de superusuario ni DDL.
+- Compose separa propietario de migraciones y rol de aplicación en cada una de seis bases. Solo el migrador recibe credenciales del propietario; el runtime recibe permisos de datos sobre su esquema y no privilegios de superusuario ni DDL.
 - Pagos conserva auditoría persistente de cargos, pagos, bloqueos de cuenta y avisos. No hay un sistema centralizado e inmutable de auditoría de todos los servicios; esa ampliación, verificación de correo, MFA, cuentas de empleados, backups y alertas siguen pendientes.
 
 ## ADR 005 — Pruebas portables y CI
 
-Las pruebas HTTP atraviesan la aplicación real. PGlite ejecuta las migraciones y consultas en un PostgreSQL embebido; no reemplaza una prueba de red/pool contra el servidor. Por eso GitHub Actions configura cuatro bases PostgreSQL 17 y las variables `TEST_DATABASE_URL`, `TEST_HABITACIONES_DATABASE_URL`, `TEST_RESERVAS_DATABASE_URL` y `TEST_PAGOS_DATABASE_URL`. La prueba adicional de disco comprueba persistencia entre aperturas.
+Las pruebas HTTP atraviesan la aplicación real. PGlite ejecuta las migraciones y consultas en un PostgreSQL embebido; no reemplaza una prueba de red/pool contra el servidor. Por eso GitHub Actions configura seis bases PostgreSQL 17 y las variables `TEST_DATABASE_URL`, `TEST_HABITACIONES_DATABASE_URL`, `TEST_RESERVAS_DATABASE_URL` `TEST_PAGOS_DATABASE_URL`, `TEST_RESTAURANTE_DATABASE_URL` y `TEST_SPA_DATABASE_URL`. La prueba adicional de disco comprueba persistencia entre aperturas.
 
 El workflow de CI valida estilo, contratos, pruebas, dependencias de producción y sintaxis Compose. No despliega el sistema ni garantiza por sí solo seguridad de producción.
 
