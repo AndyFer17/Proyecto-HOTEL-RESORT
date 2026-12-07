@@ -603,3 +603,27 @@ test('simuladores requieren activacion explicita y logs no contienen credenciale
     /tok_aprobado|tok_rechazado|Bearer |BEGIN PRIVATE KEY|solo-pruebas-servicio/,
   );
 });
+
+test('consumos adicionales bloquean cambios de estadia y conservan cuenta pagable', async () => {
+  const id = reservation();
+  assert.equal(
+    (
+      await cargo(id, '170.00', {
+        body: {
+          origen: 'RESTAURANTE',
+          origenId: randomUUID(),
+          concepto: 'Menu para dos',
+        },
+      })
+    ).status,
+    201,
+  );
+  const guard = await internal('/cuentas/' + id + '/operacion', 'PUT', {
+    operacionId: randomUUID(),
+  });
+  assert.equal(guard.status, 409);
+  assert.equal(guard.body.codigo, 'CONSUMOS_COMPROMETIDOS');
+  const paid = await pay(id, '170.00');
+  assert.equal(paid.status, 201);
+  assert.equal(paid.body.estado, 'APROBADO');
+});

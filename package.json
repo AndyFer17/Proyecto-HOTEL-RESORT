@@ -1,8 +1,8 @@
 {
   "name": "proyecto-resort-soa",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Hotel Resort Bahia Azul: cuatro servicios SOA integrados para demostracion academica",
+  "description": "Hotel Resort Bahia Azul: seis servicios SOA integrados, Entregable 4",
   "type": "module",
   "engines": {
     "node": ">=24 <25"
@@ -23,13 +23,18 @@
     "dev:pagos": "node --env-file=.env scripts/start-service.mjs pagos-notificaciones --watch",
     "db:migrate:pagos": "node --env-file=.env scripts/migrate-service.mjs pagos-notificaciones",
     "smoke": "node scripts/smoke.mjs",
-    "test": "node --test --test-concurrency=1 services/clientes/test/*.test.js services/habitaciones/test/*.test.js services/reservas/test/*.test.js services/pagos-notificaciones/test/*.test.js test/integration/*.test.js",
-    "test:coverage": "node --test --test-concurrency=1 --experimental-test-coverage services/clientes/test/*.test.js services/habitaciones/test/*.test.js services/reservas/test/*.test.js services/pagos-notificaciones/test/*.test.js test/integration/*.test.js",
+    "test": "node --test --test-concurrency=1 services/clientes/test/*.test.js services/habitaciones/test/*.test.js services/reservas/test/*.test.js services/pagos-notificaciones/test/*.test.js test/integration/*.test.js test/final/*.test.js",
+    "test:coverage": "node --test --test-concurrency=1 --experimental-test-coverage services/clientes/test/*.test.js services/habitaciones/test/*.test.js services/reservas/test/*.test.js services/pagos-notificaciones/test/*.test.js test/integration/*.test.js test/final/*.test.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "contracts:check": "node scripts/check-contracts.mjs",
-    "check": "pnpm lint && pnpm format:check && pnpm contracts:check && pnpm test"
+    "check": "pnpm lint && pnpm format:check && pnpm contracts:check && pnpm test",
+    "start:restaurante": "node --env-file=.env scripts/start-service.mjs restaurante",
+    "db:migrate:restaurante": "node --env-file=.env scripts/migrate-service.mjs restaurante",
+    "start:spa-actividades": "node --env-file=.env scripts/start-service.mjs spa-actividades",
+    "db:migrate:spa-actividades": "node --env-file=.env scripts/migrate-service.mjs spa-actividades",
+    "smoke:final": "node scripts/smoke.mjs --final"
   },
   "dependencies": {
     "express": "^5.3.0",

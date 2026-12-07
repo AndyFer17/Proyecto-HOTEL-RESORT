@@ -28,12 +28,12 @@ El registro informa 409 si el correo existe; esto permite enumeración de correo
 - No se habilita `trust proxy` automáticamente. Si se agrega un proxy, configurar solo los saltos confiables para conservar límites por IP correctos.
 - No se habilita CORS para un frontend inexistente. Al construirlo, definir explícitamente orígenes permitidos.
 - El contenedor de aplicación corre como usuario `node`, con sistema de archivos de solo lectura y sin privilegios nuevos.
-- Compose separa propietario de migraciones y rol de aplicación en cada una de cuatro bases. Solo el migrador recibe credenciales del propietario; el runtime recibe permisos de datos sobre su esquema y no privilegios de superusuario ni DDL.
+- Compose separa propietario de migraciones y rol de aplicación en cada una de seis bases. Solo el migrador recibe credenciales del propietario; el runtime recibe permisos de datos sobre su esquema y no privilegios de superusuario ni DDL.
 - Pagos conserva auditoría persistente de cargos, pagos, bloqueos de cuenta y avisos. No hay un sistema centralizado e inmutable de auditoría de todos los servicios; esa ampliación, verificación de correo, MFA, cuentas de empleados, backups y alertas siguen pendientes.
 
 ## ADR 005 — Pruebas portables y CI
 
-Las pruebas HTTP atraviesan la aplicación real. PGlite ejecuta las migraciones y consultas en un PostgreSQL embebido; no reemplaza una prueba de red/pool contra el servidor. Por eso GitHub Actions configura cuatro bases PostgreSQL 17 y las variables `TEST_DATABASE_URL`, `TEST_HABITACIONES_DATABASE_URL`, `TEST_RESERVAS_DATABASE_URL` y `TEST_PAGOS_DATABASE_URL`. La prueba adicional de disco comprueba persistencia entre aperturas.
+Las pruebas HTTP atraviesan la aplicación real. PGlite ejecuta las migraciones y consultas en un PostgreSQL embebido; no reemplaza una prueba de red/pool contra el servidor. Por eso GitHub Actions configura seis bases PostgreSQL 17 y las variables `TEST_DATABASE_URL`, `TEST_HABITACIONES_DATABASE_URL`, `TEST_RESERVAS_DATABASE_URL` `TEST_PAGOS_DATABASE_URL`, `TEST_RESTAURANTE_DATABASE_URL` y `TEST_SPA_DATABASE_URL`. La prueba adicional de disco comprueba persistencia entre aperturas.
 
 El workflow de CI valida estilo, contratos, pruebas, dependencias de producción y sintaxis Compose. No despliega el sistema ni garantiza por sí solo seguridad de producción.
 
@@ -56,3 +56,13 @@ Nginx enruta las APIs públicas y oculta rutas internas. Todos los puertos publi
 Se utilizan bridges independientes con publicación en loopback, en lugar de redes marcadas `internal`, para permitir smoke y desarrollo desde el host. Se conserva la separación de dominios, sin prometer bloqueo de salida a Internet. Referencia: [redes de Docker Compose](https://docs.docker.com/compose/how-tos/networking/#internal-networks).
 
 El lanzador local filtra el entorno por servicio. Los verificadores no heredan la clave de firma ni secretos de los otros dominios; Compose también entrega credenciales explícitas por proceso. `.env` no se incorpora a las imágenes y el setup nunca imprime sus valores.
+
+## ADR 009 — Alcance final de seis dominios
+
+En el Entregable 4 se incorporan Restaurante y Spa/Actividades con procesos y PostgreSQL propios. Comparten un componente técnico de turnos, sin compartir tablas ni credenciales. Cada servicio reserva un paquete del catálogo con precio por persona y registra su consumo pendiente mediante HTTP en Pagos. Horarios fijos de una hora y cupo transaccional por catálogo evitan solapamientos de capacidad.
+
+Los turnos pertenecen a una estadía propia confirmada, con fecha dentro de [desde,hasta). La operación local PENDIENTE retiene cupo hasta registrar el cargo. La clave estable es el UUID del turno; el worker usa lease y reintenta tras caída o respuesta perdida. Solo CONFIRMADA devuelve 201. Un fallo definitivo libera cupo con FALLIDA y mantiene historial.
+
+Pagos revalida el estado de la estadía bajo el mismo lock de cuenta que protege pagos/cambios. La existencia de cargos adicionales activos bloquea modificaciones y cancelaciones automáticas de estadía (409 CONSUMOS_COMPROMETIDOS). Este contrato evita desajustar fechas o anular solo alojamiento dejando servicios comprometidos. No se ofrece un flujo de devolución ni anulación de paquetes como si fuera una capacidad implementada.
+
+Las pruebas de los nuevos dominios usan JWT real, SQL y HTTP; las dependencias se simulan en la suite focalizada. El smoke final ejecuta las seis APIs reales sobre Docker/PostgreSQL y Gateway. Los resultados se registran separadamente.

@@ -3,7 +3,7 @@
   "info": {
     "title": "Hotel Resort - Pagos y Notificaciones",
     "version": "1.0.0",
-    "description": "Servicio academico funcional de cuenta, cargos, pagos simulados y cola de avisos. Propiedad de datos independiente, JWT de huesped e identidad Bearer de servicio. No procesa dinero ni mensajes reales; requiere ALLOW_SIMULATED_PROVIDERS=true y rechaza NODE_ENV=production."
+    "description": "Servicio academico funcional de cuenta, cargos, pagos simulados y cola de avisos. Propiedad de datos independiente, JWT de huesped e identidad Bearer de servicio. No procesa dinero ni mensajes reales; requiere ALLOW_SIMULATED_PROVIDERS=true y rechaza NODE_ENV=production. Entregable 4: cargos RESTAURANTE y SPA_ACTIVIDADES integrados. El alta revalida estado bajo lock de cuenta. Una cuenta con consumos adicionales activos rechaza modificaciones/cancelaciones de estadia con CONSUMOS_COMPROMETIDOS (409)."
   },
   "servers": [
     {

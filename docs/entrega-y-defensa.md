@@ -1,4 +1,8 @@
-# Entrega y defensa del prototipo SOA
+# Defensa final de seis servicios
+
+Para la Semana 18 utiliza [el manual final](manual-final.md) y [la arquitectura final](entregable-4.md).
+
+# Registro de defensa de la base de cuatro servicios (Semana 15)
 
 ## Relación con el informe académico
 

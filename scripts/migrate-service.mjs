@@ -5,6 +5,8 @@ const services = {
   habitaciones: { prefix: 'HABITACIONES', schema: 'habitaciones' },
   reservas: { prefix: 'RESERVAS', schema: 'reservas' },
   'pagos-notificaciones': { prefix: 'PAGOS', schema: 'pagos' },
+  restaurante: { prefix: 'RESTAURANTE', schema: 'restaurante' },
+  'spa-actividades': { prefix: 'SPA', schema: 'spa' },
 };
 const service = process.argv[2];
 const spec = services[service];

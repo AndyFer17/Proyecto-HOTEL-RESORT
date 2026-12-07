@@ -39,6 +39,17 @@ const serviceVars = {
   ],
 };
 const service = process.argv[2];
+for (const [name, prefix] of [
+  ['restaurante', 'RESTAURANTE'],
+  ['spa-actividades', 'SPA'],
+])
+  serviceVars[name] = [
+    'SERVICE_TOKEN',
+    `${prefix}_PORT`,
+    `${prefix}_DATABASE_URL`,
+    'RESERVAS_URL',
+    'PAGOS_URL',
+  ];
 if (!serviceVars[service]) throw new Error('Servicio no reconocido.');
 const keys = [
   'PATH',

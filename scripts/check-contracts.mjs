@@ -5,6 +5,8 @@ for (const service of [
   'habitaciones',
   'reservas',
   'pagos-notificaciones',
+  'restaurante',
+  'spa-actividades',
 ]) {
   await SwaggerParser.validate(`services/${service}/openapi.json`);
   console.log(`OpenAPI válido: ${service}`);

@@ -1,4 +1,4 @@
-name: Calidad e integracion de cuatro servicios
+name: Calidad e integracion final de seis servicios
 on:
   push:
     branches: [main]
@@ -50,7 +50,29 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U pagos_ci -d pagos_test"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      restaurante-postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: restaurante_ci
+          POSTGRES_PASSWORD: ci-restaurante-only
+          POSTGRES_DB: restaurante_test
+        ports: ['5537:5432']
+        options: >-
+          --health-cmd "pg_isready -U restaurante_ci -d restaurante_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      spa-postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: spa_ci
+          POSTGRES_PASSWORD: ci-spa-only
+          POSTGRES_DB: spa_test
+        ports: ['5538:5432']
+        options: >-
+          --health-cmd "pg_isready -U spa_ci -d spa_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      TEST_SPA_DATABASE_URL: postgresql://spa_ci:ci-spa-only@127.0.0.1:5538/spa_test
+      TEST_RESTAURANTE_DATABASE_URL: postgresql://restaurante_ci:ci-restaurante-only@127.0.0.1:5537/restaurante_test
       TEST_DATABASE_URL: postgresql://clientes_ci:ci-clientes-only@127.0.0.1:5533/clientes_test
       TEST_HABITACIONES_DATABASE_URL: postgresql://habitaciones_ci:ci-habitaciones-only@127.0.0.1:5534/habitaciones_test
       TEST_RESERVAS_DATABASE_URL: postgresql://reservas_ci:ci-reservas-only@127.0.0.1:5535/reservas_test
@@ -69,6 +91,7 @@ jobs:
       - run: docker compose config --quiet
       - run: docker compose up --build --wait --wait-timeout 180
       - run: pnpm smoke
+      - run: pnpm smoke:final
       - if: failure() && steps.setup.outcome == 'success'
         run: docker compose ps --all
       - if: failure() && steps.setup.outcome == 'success'
