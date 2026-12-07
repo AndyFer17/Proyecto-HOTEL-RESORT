@@ -5,6 +5,20 @@ let session = null,
   stays = [];
 const money = (v) => `S/ ${v}`,
   today = () => new Date().toISOString().slice(0, 10);
+const serviceName = (v) =>
+  v === 'restaurante' ? 'Restaurante' : 'Spa y actividades';
+const errorHelp = {
+  CUENTA_PAGADA:
+    'Esta cuenta ya está pagada. No admite más consumos; puedes liberar sus turnos sin atender sin modificar el pago.',
+  TURNOS_PENDIENTES:
+    'Antes de pagar, solicita al personal registrar las atenciones realizadas o cancela los turnos que no utilizarás. Después actualiza la cuenta.',
+  CUENTA_EN_OPERACION:
+    'Se está completando una operación de esta cuenta. Espera unos segundos y actualiza; no crees otra solicitud.',
+  FECHA_FUERA_ESTADIA:
+    'El turno debe estar entre la llegada y el día anterior a la salida. Una reserva nueva no admite fechas pasadas.',
+  SIN_CUPO:
+    'Ese horario ya no tiene cupos. Consulta disponibilidad y elige otro horario.',
+};
 function element(tag, props = {}, ...children) {
   const e = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -107,8 +121,11 @@ async function api(path, { method = 'GET', body, key } = {}) {
       session = null;
       navigation();
     }
-    throw new Error(
-      `${data.mensaje ?? 'No se pudo completar la solicitud.'} (${response.status} · ${data.codigo ?? 'ERROR'})`,
+    throw Object.assign(
+      new Error(
+        `${errorHelp[data.codigo] ?? data.mensaje ?? 'No se pudo completar la solicitud.'} (${response.status} · ${data.codigo ?? 'ERROR'})`,
+      ),
+      { codigo: data.codigo, status: response.status },
     );
   }
   return { data, status: response.status };
@@ -362,6 +379,18 @@ function rooms() {
 }
 async function loadStays() {
   stays = (await api('/api/v1/reservas')).data.reservas;
+  const active = stays.filter((r) => r.estado === 'CONFIRMADA');
+  for (let i = 0; i < active.length; i += 8)
+    await Promise.all(
+      active.slice(i, i + 8).map(async (r) => {
+        try {
+          const { data } = await api(`/api/v1/cuentas/${r.reservaId}/estado`);
+          r.estadoCuenta = data.estado ?? 'NO_VERIFICADA';
+        } catch {
+          r.estadoCuenta = 'NO_VERIFICADA';
+        }
+      }),
+    );
   return stays;
 }
 async function myStays() {
@@ -379,9 +408,22 @@ async function myStays() {
         `${r.personas} personas · ${money(r.total)} alojamiento`,
       ),
       element('p', { class: 'subtle' }, 'Reserva ' + r.reservaId),
+      ...(r.estadoCuenta
+        ? [
+            element(
+              'p',
+              { class: 'subtle' },
+              r.estadoCuenta === 'PAGADA'
+                ? 'Cuenta pagada y cerrada. El alojamiento conserva su confirmación.'
+                : r.estadoCuenta === 'ABIERTA'
+                  ? 'Cuenta abierta. Registra o cancela los turnos antes del pago final.'
+                  : 'No se pudo verificar la cuenta. Actualiza antes de realizar cambios.',
+            ),
+          ]
+        : []),
     );
     card.append(button('Ver cuenta', () => showAccount(r, card), 'secondary'));
-    if (r.estado === 'CONFIRMADA') {
+    if (r.estado === 'CONFIRMADA' && r.estadoCuenta === 'ABIERTA') {
       card.append(
         element(
           'div',
@@ -466,30 +508,126 @@ async function showAccount(r, card) {
       a.cargos.map((c) => [c.concepto, money(c.monto), c.estado]),
     ),
     element('p', { class: 'total' }, 'Saldo: ' + money(a.saldo)),
+    element(
+      'p',
+      { class: 'subtle' },
+      `Cargos: ${money(a.total)}. Pagado: ${money(a.pagado)}.`,
+    ),
+    button('Actualizar cuenta', () => showAccount(r, card), 'secondary'),
   );
-  if (a.saldo !== '0.00' && r.estado === 'CONFIRMADA')
+  const close = a.cierre;
+  if (close?.cantidadPendientes) {
+    box.append(
+      element('h3', {}, 'Turnos por resolver antes del cierre'),
+      element(
+        'p',
+        {},
+        close.estado === 'PAGADA'
+          ? 'Esta cuenta fue pagada con la versión anterior. Puedes liberar los turnos sin atender; el pago y los cargos no cambiarán.'
+          : 'Estos importes son estimaciones y no están incluidos en el saldo. El personal registra lo atendido; cancela únicamente lo que no se utilizó.',
+      ),
+    );
+    for (const t of close.turnos) {
+      const item = element(
+        'div',
+        { class: 'checkout-turn' },
+        element(
+          'p',
+          {},
+          `${serviceName(t.servicio)}: ${t.fecha}, ${t.hora}. ${t.estado}. Estimación sin cargo: ${money(t.totalEstimado)}.`,
+        ),
+      );
+      if (t.estado === 'CONFIRMADA')
+        item.append(
+          button(
+            'Cancelar turno sin atender',
+            async () => {
+              const result = await mutate(
+                `/api/v1/${t.servicio}/reservas/${t.servicioReservaId}`,
+                undefined,
+                'DELETE',
+              );
+              await showAccount(r, card);
+              if (result.operacionEstado === 'PENDIENTE')
+                message(
+                  'La cancelación sigue en curso. Actualiza la cuenta en unos segundos.',
+                );
+            },
+            'secondary',
+          ),
+        );
+      box.append(item);
+    }
+    if (close.cantidadPendientes > close.turnos.length)
+      box.append(
+        element(
+          'p',
+          {},
+          `Hay ${close.cantidadPendientes} turnos por resolver. Actualiza después de completar los visibles.`,
+        ),
+      );
+  }
+  if (close?.estado === 'PAGADA')
+    box.append(
+      element(
+        'p',
+        { class: 'checkout-status' },
+        'Cuenta pagada y cerrada. No se añadirán más cargos.',
+      ),
+    );
+  else if (close?.estado === 'EN_OPERACION')
+    box.append(
+      element(
+        'p',
+        { class: 'checkout-status' },
+        'Hay una operación en recuperación. Actualiza antes de cerrar la cuenta.',
+      ),
+    );
+  else if (close?.cantidadPendientes)
+    box.append(
+      element(
+        'p',
+        { class: 'checkout-status' },
+        'Pago bloqueado hasta atender o cancelar todos los turnos pendientes.',
+      ),
+    );
+  if (close?.puedePagar === true)
     box.append(
       element(
         'p',
         { class: 'subtle' },
-        'Pago académico simulado. No ingreses datos de tarjetas.',
+        'Cuenta lista para pagar: no quedan turnos por resolver. El pago aprobado cierra la cuenta. Pago académico simulado; no ingreses datos de tarjetas.',
       ),
       button('Simular rechazo', () => pay('tok_rechazado'), 'secondary'),
-      button('Simular pago aprobado', () => pay('tok_aprobado')),
+      button('Pagar y cerrar cuenta (simulado)', () => pay('tok_aprobado')),
     );
   card.append(box);
   async function pay(tokenPago) {
+    const current = (await api('/api/v1/cuentas/' + r.reservaId)).data;
+    if (!current.cierre?.puedePagar || current.saldo !== a.saldo) {
+      await showAccount(r, card);
+      message(
+        'La cuenta cambió. Revisa los importes y los turnos antes de confirmar el pago.',
+        true,
+      );
+      return;
+    }
     const p = await mutate('/api/v1/pagos', {
       reservaId: r.reservaId,
       monto: a.saldo,
       metodo: 'SIMULADO',
       tokenPago,
     });
-    await showAccount(r, card);
+    if (p.estado === 'APROBADO') r.estadoCuenta = 'PAGADA';
+    await render();
+    const updatedCard = [...content.querySelectorAll('article.card')].find(
+      (c) => c.textContent.includes(r.reservaId),
+    );
+    if (updatedCard) await showAccount(r, updatedCard);
     message(`Pago simulado ${p.estado}.`);
     if (p.notificacionId) {
       const n = await api('/api/v1/notificaciones/' + p.notificacionId);
-      box.append(
+      (updatedCard?.querySelector('.account') ?? box).append(
         element('p', { class: 'subtle' }, 'Aviso simulado: ' + n.data.estado),
       );
     }
@@ -519,7 +657,9 @@ function table(head, rows) {
 }
 async function extras() {
   await loadStays();
-  const active = stays.filter((x) => x.estado === 'CONFIRMADA'),
+  const active = stays.filter(
+      (x) => x.estado === 'CONFIRMADA' && x.estadoCuenta === 'ABIERTA',
+    ),
     grid = element('div', { class: 'grid' });
   for (const service of ['restaurante', 'spa-actividades']) {
     const [{ data: catalog }, { data: bookings }] = await Promise.all([
@@ -598,7 +738,11 @@ async function extras() {
       );
     } else
       card.append(
-        element('p', {}, 'Necesitas una estadía confirmada para reservar.'),
+        element(
+          'p',
+          {},
+          'Necesitas una estadía confirmada con cuenta abierta para reservar. Las cuentas pagadas ya están cerradas.',
+        ),
       );
     card.append(element('h3', {}, 'Mis turnos'));
     for (const b of bookings.reservas) {
@@ -607,8 +751,32 @@ async function extras() {
         { class: 'card' },
         element('span', { class: 'tag' }, b.estado),
         element('p', {}, `${b.fecha} · ${b.hora} · ${b.personas} personas`),
-        element('p', { class: 'subtle' }, 'Estimación: ' + money(b.total)),
+        element(
+          'p',
+          { class: 'subtle' },
+          b.estado === 'CONSUMIDA'
+            ? 'Consumo registrado en cuenta: ' +
+                money(b.detalleConsumo?.total ?? b.total)
+            : 'Estimación sin cargo: ' + money(b.total),
+        ),
       );
+      if (b.estado === 'FALLIDA')
+        row.append(
+          element(
+            'p',
+            { class: 'subtle' },
+            errorHelp[b.codigo] ??
+              'No se confirmó este turno y no suma a la cuenta. Puedes crear una nueva solicitud válida.',
+          ),
+        );
+      if (b.estado === 'CONFIRMADA')
+        row.append(
+          element(
+            'p',
+            { class: 'subtle' },
+            'Pendiente de atención o cancelación. El personal registra el consumo realizado; después aparecerá en tu cuenta.',
+          ),
+        );
       if (b.estado === 'CONFIRMADA')
         row.append(
           button(
@@ -655,111 +823,136 @@ async function reception() {
 }
 async function staffTurns(service) {
   const results = element('div', { class: 'grid' });
+  const dateField = field('Fecha de atención', 'fecha', 'date', today());
+  dateField.querySelector('input').removeAttribute('min');
   const p = panel(
     service === 'restaurante'
       ? 'Restaurante · atención y consumos'
       : 'Spa y actividades · atención',
-    form(
-      [field('Fecha de atención', 'fecha', 'date', today())],
-      'Consultar turnos',
-      async ({ fecha }) => {
-        const { data: r } = await api(
-          `/api/v1/${service}/personal/reservas?fecha=${fecha}`,
+    form([dateField], 'Consultar turnos', async ({ fecha }) => {
+      const { data: r } = await api(
+        `/api/v1/${service}/personal/reservas?fecha=${fecha}`,
+      );
+      results.replaceChildren();
+      let products = [];
+      if (service === 'restaurante')
+        products = (await api('/api/v1/restaurante/menu')).data.productos;
+      for (const b of r.reservas) {
+        const c = element(
+          'article',
+          { class: 'card' },
+          element('span', { class: 'tag' }, b.estado),
+          element('h3', {}, `${b.hora} · ${b.personas} personas`),
+          element('p', { class: 'subtle' }, 'Turno ' + b.servicioReservaId),
+          element('p', { class: 'subtle' }, 'Estadía ' + b.reservaId),
+          element('p', { class: 'subtle' }, 'Cuenta ' + b.estadoCuenta),
         );
-        results.replaceChildren();
-        let products = [];
-        if (service === 'restaurante')
-          products = (await api('/api/v1/restaurante/menu')).data.productos;
-        for (const b of r.reservas) {
-          const c = element(
-            'article',
-            { class: 'card' },
-            element('span', { class: 'tag' }, b.estado),
-            element('h3', {}, `${b.hora} · ${b.personas} personas`),
-            element('p', { class: 'subtle' }, 'Turno ' + b.servicioReservaId),
-          );
-          if (b.estado === 'CONFIRMADA') {
-            const fields =
-              service === 'restaurante'
-                ? products.map((item) => {
-                    const f = field(
-                      `${item.nombre} · ${money(item.precio)}`,
-                      item.productoId,
-                      'number',
-                      '0',
-                      false,
-                    );
-                    const input = f.querySelector('input');
-                    input.min = 0;
-                    input.max = 50;
-                    return f;
-                  })
-                : [
-                    element(
-                      'p',
-                      {},
-                      'Confirma únicamente una atención realizada. El precio corresponde al catálogo reservado.',
-                    ),
-                  ];
+        if (b.estado === 'CONFIRMADA') {
+          if (b.estadoCuenta === 'PAGADA') {
             c.append(
-              form(
-                fields,
-                'Registrar ' +
-                  (service === 'restaurante' ? 'consumo' : 'atención'),
-                async (d) => {
-                  const body =
-                    service === 'restaurante'
-                      ? {
-                          items: Object.entries(d)
-                            .filter(([, n]) => Number(n) > 0)
-                            .map(([productoId, n]) => ({
-                              productoId,
-                              cantidad: Number(n),
-                            })),
-                        }
-                      : {};
-                  await mutate(
-                    `/api/v1/${service}/personal/reservas/${b.servicioReservaId}/consumo`,
-                    body,
-                  );
-                  c.replaceChildren(
-                    element(
-                      'p',
-                      {},
-                      'Solicitud procesada. Consulta de nuevo para comprobar su estado.',
-                    ),
-                  );
-                },
+              element(
+                'p',
+                {},
+                'La cuenta ya está pagada. Solo se puede liberar este turno sin atender; no registrar nuevos cargos.',
               ),
               button(
-                'Cancelar turno sin atender',
+                'Liberar turno sin atender',
                 async () => {
                   await mutate(
                     `/api/v1/${service}/personal/reservas/${b.servicioReservaId}`,
                     undefined,
                     'DELETE',
                   );
-                  c.replaceChildren(element('p', {}, 'Turno cancelado.'));
+                  message(
+                    'Solicitud de liberación guardada. Consulta de nuevo para comprobar que el turno quede CANCELADA.',
+                  );
                 },
-                'danger',
+                'secondary',
               ),
             );
-          } else if (b.detalleConsumo)
-            c.append(
-              element(
-                'p',
-                {},
-                'Consumo registrado: ' + money(b.detalleConsumo.total),
-              ),
-            );
-          results.append(c);
-        }
-        if (!r.reservas.length)
-          results.append(
-            element('p', { class: 'empty' }, 'Sin turnos para esta fecha.'),
+            results.append(c);
+            continue;
+          }
+          const fields =
+            service === 'restaurante'
+              ? products.map((item) => {
+                  const f = field(
+                    `${item.nombre} · ${money(item.precio)}`,
+                    item.productoId,
+                    'number',
+                    '0',
+                    false,
+                  );
+                  const input = f.querySelector('input');
+                  input.min = 0;
+                  input.max = 50;
+                  return f;
+                })
+              : [
+                  element(
+                    'p',
+                    {},
+                    'Confirma únicamente una atención realizada. El precio corresponde al catálogo reservado.',
+                  ),
+                ];
+          c.append(
+            form(
+              fields,
+              'Registrar ' +
+                (service === 'restaurante' ? 'consumo' : 'atención'),
+              async (d) => {
+                const body =
+                  service === 'restaurante'
+                    ? {
+                        items: Object.entries(d)
+                          .filter(([, n]) => Number(n) > 0)
+                          .map(([productoId, n]) => ({
+                            productoId,
+                            cantidad: Number(n),
+                          })),
+                      }
+                    : {};
+                await mutate(
+                  `/api/v1/${service}/personal/reservas/${b.servicioReservaId}/consumo`,
+                  body,
+                );
+                c.replaceChildren(
+                  element(
+                    'p',
+                    {},
+                    'Solicitud procesada. Consulta de nuevo para comprobar su estado.',
+                  ),
+                );
+              },
+            ),
+            button(
+              'Cancelar turno sin atender',
+              async () => {
+                await mutate(
+                  `/api/v1/${service}/personal/reservas/${b.servicioReservaId}`,
+                  undefined,
+                  'DELETE',
+                );
+                c.replaceChildren(element('p', {}, 'Turno cancelado.'));
+              },
+              'danger',
+            ),
           );
-      },
-    ),
+        } else if (b.detalleConsumo)
+          c.append(
+            element(
+              'p',
+              {},
+              'Consumo registrado: ' + money(b.detalleConsumo.total),
+            ),
+          );
+        results.append(c);
+      }
+      if (!r.reservas.length)
+        results.append(
+          element('p', { class: 'empty' }, 'Sin turnos para esta fecha.'),
+        );
+    }),
     element('br'),
     results,
   );

@@ -1,8 +1,9 @@
 {
   "info": {
-    "name": "Hotel Resort · Entregable 4 · Portal, personal y seis servicios",
+    "name": "Hotel Resort - Cierre de cuenta - Seis servicios",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Ejecutar en orden con el entorno local generado por pnpm postman:prepare. Turnos sin cargo, consumos registrados por personal, cuenta y pagos/avisos simulados. No exportar tokens ni el entorno privado."
+    "description": "Recorrido de 51 peticiones: identidad, habitación, turnos sin cargo, bloqueo del pago anticipado, personal y consumos reales de la demo, cancelación de un turno no utilizado, cuenta lista para pagar, rechazo/aprobación y cierre. Pagos y avisos son simulados. Importar el entorno LOCAL PRIVADO preparado por pnpm postman:prepare; nunca compartir credenciales ni exportar valores de ejecución.",
+    "version": "2.1.0"
   },
   "variable": [
     {
@@ -84,7 +85,8 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/health/ready"
+        "url": "{{baseUrl}}/health/ready",
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -99,7 +101,9 @@
               "pm.collectionVariables.set('desde', start.toISOString().slice(0, 10)); pm.collectionVariables.set('hasta', end.toISOString().slice(0, 10));",
               "pm.collectionVariables.unset('accessToken'); pm.collectionVariables.set('polls', 0);",
               "for(const k of ['rest','spa','kayak']){pm.collectionVariables.set(k+'Key',pm.variables.replaceIn('{{$guid}}'));pm.collectionVariables.unset(k+'Total');}pm.collectionVariables.set('extraPolls',0);",
-              "for(const k of ['restConsumoKey','spaConsumoKey','kayakConsumoKey','restForbiddenKey'])pm.collectionVariables.set(k,pm.variables.replaceIn('{{$guid}}'));"
+              "for(const k of ['restConsumoKey','spaConsumoKey','kayakConsumoKey','restForbiddenKey'])pm.collectionVariables.set(k,pm.variables.replaceIn('{{$guid}}'));",
+              "for(const k of ['cierreKey','cierreTardeKey','unusedKey','unusedCancelKey','restPaidKey']) pm.collectionVariables.set(k,pm.variables.replaceIn('{{$guid}}'));",
+              "for(const k of ['restauranteToken','spaToken','adminToken','unusedId','unusedPolls','consumoPolls'])pm.collectionVariables.unset(k);"
             ]
           }
         },
@@ -133,7 +137,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -167,7 +172,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -197,7 +203,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -217,7 +224,8 @@
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/habitaciones/disponibilidad?desde={{desde}}&hasta={{hasta}}&personas=2"
+        "url": "{{baseUrl}}/api/v1/habitaciones/disponibilidad?desde={{desde}}&hasta={{hasta}}&personas=2",
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -265,7 +273,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -313,7 +322,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -343,7 +353,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -373,7 +384,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -420,7 +432,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -459,7 +472,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -508,7 +522,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -538,7 +553,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -585,7 +601,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -624,7 +641,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -673,7 +691,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -703,7 +722,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -750,7 +770,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -789,7 +810,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -838,7 +860,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -868,7 +891,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -877,14 +901,64 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
-              "pm.test('Solo cargo de alojamiento',()=>pm.expect(pm.response.json().cargos.filter(c=>c.estado==='ACTIVO').length).to.eql(1));"
+              "pm.test('Solo cargo de alojamiento',()=>pm.expect(pm.response.json().cargos.filter(c=>c.estado==='ACTIVO').length).to.eql(1));",
+              "const c=pm.response.json();pm.test('Pago bloqueado por tres turnos',()=>{pm.expect(c.cierre.puedePagar).to.eql(false);pm.expect(c.cierre.cantidadPendientes).to.eql(3);pm.expect(c.cierre.estado).to.eql('TURNOS_PENDIENTES');});"
             ]
           }
         }
       ]
     },
     {
-      "name": "22 Iniciar sesión de RESTAURANTE",
+      "name": "22 Intentar pagar antes de registrar atenciones",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cierreKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/pagos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"monto\": \"{{total}}\",\n  \"metodo\": \"SIMULADO\",\n  \"tokenPago\": \"tok_aprobado\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Rechazo esperado: los tres turnos están reservados, pero no atendidos. No crea pago ni reduce saldo. No cambiar claves al azar ni sumar estimaciones manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409',()=>pm.response.to.have.status(409));",
+              "pm.test('Cierre bloqueado sin cobrar',()=>{pm.expect(pm.response.json().codigo).to.eql('TURNOS_PENDIENTES');pm.expect(pm.response.json().detalle.length).to.be.above(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Iniciar sesión de RESTAURANTE",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/auth/login",
@@ -905,7 +979,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -921,7 +996,7 @@
       ]
     },
     {
-      "name": "23 Registrar atención rest",
+      "name": "24 Registrar atención rest",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/restaurante/personal/reservas/{{restId}}/consumo",
@@ -953,7 +1028,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -961,16 +1037,16 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
-              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
-              "pm.collectionVariables.set('restTotal',pm.response.json().detalleConsumo.total);"
+              "pm.test('Aceptada o completada',()=>pm.expect([200,202]).to.include(pm.response.code));",
+              "const b=pm.response.json(); const n=Number(pm.collectionVariables.get('consumoPolls')||0);",
+              "if(pm.response.code===202&&n<20){pm.collectionVariables.set('consumoPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Atención registrada y cargo confirmado',()=>pm.expect(b.estado).to.eql('CONSUMIDA'));pm.collectionVariables.set('restTotal',b.detalleConsumo?.total);pm.collectionVariables.set('consumoPolls',0);}"
             ]
           }
         }
       ]
     },
     {
-      "name": "24 Repetir consumo sin duplicar",
+      "name": "25 Repetir consumo sin duplicar",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/restaurante/personal/reservas/{{restId}}/consumo",
@@ -1002,7 +1078,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1010,16 +1087,16 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
-              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
-              "pm.collectionVariables.set('restTotal',pm.response.json().detalleConsumo.total);"
+              "pm.test('Aceptada o completada',()=>pm.expect([200,202]).to.include(pm.response.code));",
+              "const b=pm.response.json(); const n=Number(pm.collectionVariables.get('consumoPolls')||0);",
+              "if(pm.response.code===202&&n<20){pm.collectionVariables.set('consumoPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Atención registrada y cargo confirmado',()=>pm.expect(b.estado).to.eql('CONSUMIDA'));pm.collectionVariables.set('restTotal',b.detalleConsumo?.total);pm.collectionVariables.set('consumoPolls',0);}"
             ]
           }
         }
       ]
     },
     {
-      "name": "25 Huésped no registra consumos",
+      "name": "26 Huésped no registra consumos",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/restaurante/personal/reservas/{{restId}}/consumo",
@@ -1051,7 +1128,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1064,7 +1142,7 @@
       ]
     },
     {
-      "name": "26 Iniciar sesión de SPA",
+      "name": "27 Iniciar sesión de SPA",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/auth/login",
@@ -1085,7 +1163,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1101,7 +1180,7 @@
       ]
     },
     {
-      "name": "27 Registrar atención spa",
+      "name": "28 Registrar atención spa",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/spa-actividades/personal/reservas/{{spaId}}/consumo",
@@ -1133,7 +1212,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1141,16 +1221,16 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
-              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
-              "pm.collectionVariables.set('spaTotal',pm.response.json().detalleConsumo.total);"
+              "pm.test('Aceptada o completada',()=>pm.expect([200,202]).to.include(pm.response.code));",
+              "const b=pm.response.json(); const n=Number(pm.collectionVariables.get('consumoPolls')||0);",
+              "if(pm.response.code===202&&n<20){pm.collectionVariables.set('consumoPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Atención registrada y cargo confirmado',()=>pm.expect(b.estado).to.eql('CONSUMIDA'));pm.collectionVariables.set('spaTotal',b.detalleConsumo?.total);pm.collectionVariables.set('consumoPolls',0);}"
             ]
           }
         }
       ]
     },
     {
-      "name": "28 Registrar atención kayak",
+      "name": "29 Registrar atención kayak",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/spa-actividades/personal/reservas/{{kayakId}}/consumo",
@@ -1182,7 +1262,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1190,16 +1271,16 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
-              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
-              "pm.collectionVariables.set('kayakTotal',pm.response.json().detalleConsumo.total);"
+              "pm.test('Aceptada o completada',()=>pm.expect([200,202]).to.include(pm.response.code));",
+              "const b=pm.response.json(); const n=Number(pm.collectionVariables.get('consumoPolls')||0);",
+              "if(pm.response.code===202&&n<20){pm.collectionVariables.set('consumoPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Atención registrada y cargo confirmado',()=>pm.expect(b.estado).to.eql('CONSUMIDA'));pm.collectionVariables.set('kayakTotal',b.detalleConsumo?.total);pm.collectionVariables.set('consumoPolls',0);}"
             ]
           }
         }
       ]
     },
     {
-      "name": "29 Iniciar sesión de ADMIN",
+      "name": "30 Iniciar sesión de ADMIN",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/auth/login",
@@ -1220,7 +1301,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1236,7 +1318,7 @@
       ]
     },
     {
-      "name": "30 Monitorear los seis servicios",
+      "name": "31 Monitorear los seis servicios",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/v1/operacion/estado",
@@ -1250,7 +1332,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1266,7 +1349,7 @@
       ]
     },
     {
-      "name": "31 Consultar cuenta consolidada",
+      "name": "32 Consultar cuenta consolidada",
       "request": {
         "method": "GET",
         "header": [],
@@ -1280,7 +1363,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1289,14 +1373,308 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
-              "const c=pm.response.json();pm.collectionVariables.set('saldo',c.saldo);const cents=v=>BigInt(v.replace('.',''));const sum=['total','restTotal','spaTotal','kayakTotal'].reduce((a,k)=>a+cents(pm.collectionVariables.get(k)),0n);pm.test('Cuenta consolidada exacta',()=>pm.expect(cents(c.saldo).toString()).to.eql(sum.toString()));pm.test('Cuatro cargos',()=>pm.expect(c.cargos.filter(x=>x.estado==='ACTIVO').length).to.eql(4));"
+              "const c=pm.response.json();pm.collectionVariables.set('saldo',c.saldo);const cents=v=>BigInt(v.replace('.',''));const sum=['total','restTotal','spaTotal','kayakTotal'].reduce((a,k)=>a+cents(pm.collectionVariables.get(k)),0n);pm.test('Cuenta consolidada exacta',()=>pm.expect(cents(c.saldo).toString()).to.eql(sum.toString()));pm.test('Cuatro cargos',()=>pm.expect(c.cargos.filter(x=>x.estado==='ACTIVO').length).to.eql(4));",
+              "pm.test('Cuenta lista para cierre',()=>{pm.expect(c.cierre.puedePagar).to.eql(true);pm.expect(c.cierre.cantidadPendientes).to.eql(0);});"
             ]
           }
         }
       ]
     },
     {
-      "name": "32 Simular pago rechazado",
+      "name": "33 Reservar un turno adicional que no se utilizará",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{unusedKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"22222222-2222-4222-8222-222222222201\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"14:00\",\n  \"personas\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Turno aceptado',()=>pm.expect([201,202]).to.include(pm.response.code));pm.collectionVariables.set('unusedId',pm.response.json().servicioReservaId);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "34 Comprobar turno adicional sin cargo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas/{{unusedId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('unusedPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('unusedPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno reservado sin cargo',()=>{pm.expect(b.estado).to.eql('CONFIRMADA');pm.expect(b.cargoId).to.eql(null);});pm.collectionVariables.set('unusedPolls',0);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "35 Comprobar que un turno sin usar bloquea el cierre",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const c=pm.response.json();pm.test('Saldo no incluye estimación',()=>pm.expect(c.saldo).to.eql(pm.collectionVariables.get('saldo')));",
+              "pm.test('Un turno pendiente bloquea pago',()=>{pm.expect(c.cierre.cantidadPendientes).to.eql(1);pm.expect(c.cierre.puedePagar).to.eql(false);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "36 Rechazar pago mientras quede un turno sin atender",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{cierreTardeKey}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/pagos",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"monto\": \"{{saldo}}\",\n  \"metodo\": \"SIMULADO\",\n  \"tokenPago\": \"tok_aprobado\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Rechazo esperado: los tres turnos están reservados, pero no atendidos. No crea pago ni reduce saldo. No cambiar claves al azar ni sumar estimaciones manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409',()=>pm.response.to.have.status(409));",
+              "pm.test('Cierre bloqueado sin cobrar',()=>{pm.expect(pm.response.json().codigo).to.eql('TURNOS_PENDIENTES');pm.expect(pm.response.json().detalle.length).to.be.above(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "37 Cancelar únicamente el turno que no se utilizará",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas/{{unusedId}}",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{unusedCancelKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Cancela un cupo sin atención. No anula alimentos ni atenciones ya registradas. Puede repetirse con la misma clave sin duplicar efectos."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cancelación aceptada o completada',()=>pm.expect([200,202]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "38 Esperar cancelación del turno sin cargo",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas/{{unusedId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('unusedPolls')||0);if(b.estado!=='CANCELADA'&&n<20){pm.collectionVariables.set('unusedPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno cancelado sin cargo',()=>{pm.expect(b.estado).to.eql('CANCELADA');pm.expect(b.cargoId).to.eql(null);});pm.collectionVariables.set('unusedPolls',0);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "39 Repetir cancelación sin nuevos efectos",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas/{{unusedId}}",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{unusedCancelKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Cancela un cupo sin atención. No anula alimentos ni atenciones ya registradas. Puede repetirse con la misma clave sin duplicar efectos."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cancelación aceptada o completada',()=>pm.expect([200,202]).to.include(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "40 Confirmar cuenta lista para pagar",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "const c=pm.response.json();pm.collectionVariables.set('saldo',c.saldo);const cents=v=>BigInt(v.replace('.',''));const sum=['total','restTotal','spaTotal','kayakTotal'].reduce((a,k)=>a+cents(pm.collectionVariables.get(k)),0n);pm.test('Cuenta consolidada exacta',()=>pm.expect(cents(c.saldo).toString()).to.eql(sum.toString()));pm.test('Cuatro cargos',()=>pm.expect(c.cargos.filter(x=>x.estado==='ACTIVO').length).to.eql(4));",
+              "pm.test('Cuenta lista para cierre',()=>{pm.expect(c.cierre.puedePagar).to.eql(true);pm.expect(c.cierre.cantidadPendientes).to.eql(0);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "41 Simular pago rechazado",
       "request": {
         "method": "POST",
         "header": [
@@ -1328,7 +1706,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1344,7 +1723,7 @@
       ]
     },
     {
-      "name": "33 Verificar saldo tras rechazo",
+      "name": "42 Verificar saldo tras rechazo",
       "request": {
         "method": "GET",
         "header": [],
@@ -1358,7 +1737,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1374,7 +1754,7 @@
       ]
     },
     {
-      "name": "34 Simular pago aprobado",
+      "name": "43 Simular pago aprobado",
       "request": {
         "method": "POST",
         "header": [
@@ -1406,7 +1786,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1422,7 +1803,7 @@
       ]
     },
     {
-      "name": "35 Repetir pago sin cobrar dos veces",
+      "name": "44 Repetir pago sin cobrar dos veces",
       "request": {
         "method": "POST",
         "header": [
@@ -1454,7 +1835,8 @@
               "language": "json"
             }
           }
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1470,7 +1852,7 @@
       ]
     },
     {
-      "name": "36 Cuenta pagada",
+      "name": "45 Cuenta pagada",
       "request": {
         "method": "GET",
         "header": [],
@@ -1484,7 +1866,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1493,14 +1876,15 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-              "pm.test('Sin saldo pendiente', () => pm.expect(pm.response.json().saldo).to.eql('0.00'));"
+              "pm.test('Sin saldo pendiente', () => pm.expect(pm.response.json().saldo).to.eql('0.00'));",
+              "pm.test('Cuenta pagada y cerrada',()=>{pm.expect(pm.response.json().cierre.estado).to.eql('PAGADA');pm.expect(pm.response.json().cierre.puedePagar).to.eql(false);});"
             ]
           }
         }
       ]
     },
     {
-      "name": "37 Esperar aviso simulado persistente",
+      "name": "46 Esperar aviso simulado persistente",
       "request": {
         "method": "GET",
         "header": [],
@@ -1514,7 +1898,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1531,7 +1916,7 @@
       ]
     },
     {
-      "name": "38 Rechazar cancelacion de reserva pagada",
+      "name": "47 Rechazar cancelacion de reserva pagada",
       "request": {
         "method": "DELETE",
         "header": [
@@ -1550,7 +1935,8 @@
               "type": "string"
             }
           ]
-        }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1565,11 +1951,12 @@
       ]
     },
     {
-      "name": "39 Rechazar cuenta sin JWT",
+      "name": "48 Rechazar cuenta sin JWT",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}"
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1584,11 +1971,12 @@
       ]
     },
     {
-      "name": "40 Ocultar ruta interna desde Gateway",
+      "name": "49 Ocultar ruta interna desde Gateway",
       "request": {
         "method": "GET",
         "header": [],
-        "url": "{{baseUrl}}/api/v1/interno/reservas/{{reservaId}}/titular"
+        "url": "{{baseUrl}}/api/v1/interno/reservas/{{reservaId}}/titular",
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
       },
       "event": [
         {
@@ -1597,6 +1985,87 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "50 Rechazar turno nuevo después del cierre",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/restaurante/reservas",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{restPaidKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reservaId\": \"{{reservaId}}\",\n  \"servicioId\": \"22222222-2222-4222-8222-222222222201\",\n  \"fecha\": \"{{desde}}\",\n  \"hora\": \"14:00\",\n  \"personas\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409',()=>pm.response.to.have.status(409));pm.test('Cuenta pagada no admite nuevos turnos',()=>pm.expect(pm.response.json().codigo).to.eql('CUENTA_PAGADA'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "51 Verificar saldo cero y ausencia de turnos por resolver",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Ejecutar en el orden de la colección. Las variables de identificadores y JWT se obtienen de respuestas anteriores; no cambiar sus valores manualmente."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Sin saldo pendiente', () => pm.expect(pm.response.json().saldo).to.eql('0.00'));",
+              "pm.test('Cuenta pagada y cerrada',()=>{pm.expect(pm.response.json().cierre.estado).to.eql('PAGADA');pm.expect(pm.response.json().cierre.puedePagar).to.eql(false);});",
+              "pm.test('El turno rechazado no bloquea ni agrega cargos',()=>{const c=pm.response.json();pm.expect(c.cierre.cantidadPendientes).to.eql(0);pm.expect(c.cargos.filter(x=>x.estado==='ACTIVO').length).to.eql(4);});"
             ]
           }
         }

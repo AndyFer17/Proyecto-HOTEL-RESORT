@@ -1,0 +1,273 @@
+{
+  "fecha": "2026-12-07T21:56:19.876Z",
+  "ambiente": "Docker local, seis PostgreSQL 17, HTTP loopback",
+  "coleccion": "Hotel Resort - Cierre de cuenta - Seis servicios",
+  "peticionesDefinidas": 51,
+  "solicitudesEjecutadas": 52,
+  "aserciones": 96,
+  "fallos": 0,
+  "duracionMs": 9010,
+  "resultados": [
+    {
+      "peticion": "01 Gateway disponible",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "02 Registrar huesped ficticio",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "03 Iniciar sesion",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "04 Consultar mi perfil",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "05 Consultar disponibilidad",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "06 Crear reserva con cargo pendiente",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "07 Repetir creacion sin duplicar",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "08 Consultar mi reserva",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "09 Consultar catalogo rest",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "10 Reservar turno sin cargo rest",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "11 Esperar turno reservado rest",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "12 Repetir sin duplicar rest",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "13 Consultar catalogo spa",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "14 Reservar turno sin cargo spa",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "15 Esperar turno reservado spa",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "16 Repetir sin duplicar spa",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "17 Consultar catalogo kayak",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "18 Reservar turno sin cargo kayak",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "19 Esperar turno reservado kayak",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "20 Repetir sin duplicar kayak",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "21 Cuenta antes de consumos",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "22 Intentar pagar antes de registrar atenciones",
+      "HTTP": 409,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "23 Iniciar sesión de RESTAURANTE",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "24 Registrar atención rest",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "25 Repetir consumo sin duplicar",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "26 Huésped no registra consumos",
+      "HTTP": 403,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "27 Iniciar sesión de SPA",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "28 Registrar atención spa",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "29 Registrar atención kayak",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "30 Iniciar sesión de ADMIN",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "31 Monitorear los seis servicios",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "32 Consultar cuenta consolidada",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "33 Reservar un turno adicional que no se utilizará",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "34 Comprobar turno adicional sin cargo",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "35 Comprobar que un turno sin usar bloquea el cierre",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "36 Rechazar pago mientras quede un turno sin atender",
+      "HTTP": 409,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "37 Cancelar únicamente el turno que no se utilizará",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "38 Esperar cancelación del turno sin cargo",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "39 Repetir cancelación sin nuevos efectos",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "40 Confirmar cuenta lista para pagar",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "41 Simular pago rechazado",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "42 Verificar saldo tras rechazo",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "43 Simular pago aprobado",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "44 Repetir pago sin cobrar dos veces",
+      "HTTP": 201,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "45 Cuenta pagada",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "46 Esperar aviso simulado persistente",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "46 Esperar aviso simulado persistente",
+      "HTTP": 200,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "47 Rechazar cancelacion de reserva pagada",
+      "HTTP": 409,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "48 Rechazar cuenta sin JWT",
+      "HTTP": 401,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "49 Ocultar ruta interna desde Gateway",
+      "HTTP": 404,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "50 Rechazar turno nuevo después del cierre",
+      "HTTP": 409,
+      "errorDeConexion": false
+    },
+    {
+      "peticion": "51 Verificar saldo cero y ausencia de turnos por resolver",
+      "HTTP": 200,
+      "errorDeConexion": false
+    }
+  ],
+  "pruebasFallidas": []
+}

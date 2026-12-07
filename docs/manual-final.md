@@ -18,9 +18,11 @@ Abre http://127.0.0.1:8080. El portal permite registrar un huésped, reservar ha
 
 ## Probar en Postman
 
-Importa `postman/Resort-Entregable-4.postman_collection.json` y `.local/Hotel-Resort-Local.postman_environment.json`. Selecciona ese entorno privado y ejecuta las 40 peticiones en orden (Runner, Functional, Local, una iteración). La petición 01 genera datos y claves nuevas; no la reinicies en medio de un flujo. El entorno contiene contraseñas locales y no debe exportarse para compartir.
+Importa `postman/Resort-Entregable-4.postman_collection.json` y `.local/Hotel-Resort-Local.postman_environment.json`. Selecciona ese entorno privado y ejecuta las 51 peticiones en orden (Runner, Functional, Local, una iteración). La petición 01 genera datos y claves nuevas; no la reinicies en medio de un flujo. El entorno contiene contraseñas locales y no debe exportarse para compartir. [Guía detallada, primero Postman y luego portal](guia-pruebas-flujo-cuenta.md).
 
 La secuencia primero confirma habitación y tres turnos sin cargo. Después inicia sesión de personal para registrar el consumo de menú, masaje y kayak, comprueba la cuenta con cuatro cargos, simula rechazo/aprobación y consulta el aviso. Incluye prohibición de registrar consumos como huésped y monitoreo ADMIN. Si una mutación responde 202, conserva la misma clave y consulta el recurso hasta que termine; no asumas éxito por haber recibido la solicitud.
+
+Antes de atender, la petición 22 intenta pagar y espera 409 TURNOS_PENDIENTES. La secuencia 33–40 crea y cancela un turno no utilizado, comprueba que no aumente el saldo y que el cierre se habilite después de resolverlo. Un pago nuevo consulta ambos dominios bajo lock; una dependencia caída impide cobrar. El pago aprobado cierra la cuenta y la estadía mantiene su confirmación. Los turnos históricos sin atender de cuentas ya pagadas pueden liberarse sin alterar el dinero.
 
 ## Guion de exposición
 

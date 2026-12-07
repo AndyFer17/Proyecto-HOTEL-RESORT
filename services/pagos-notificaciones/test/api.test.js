@@ -26,6 +26,8 @@ const config = {
   JWT_AUDIENCE: 'resort-api',
 };
 const reservations = new Map();
+const pendingByStay = new Map();
+let pendingUnavailable = false;
 const logs = [];
 const logger = { info: (v) => logs.push(v), error: (v) => logs.push(v) };
 let db, server, base, ownerToken, otherToken, privateKey;
@@ -119,6 +121,12 @@ before(async () => {
     tokens: await createVerifier(config),
     config,
     logger,
+    resolvePendingTurns: async (id) => {
+      if (pendingUnavailable)
+        throw new AppError(503, 'CIERRE_NO_VERIFICADO', 'No disponible.');
+      const turnos = pendingByStay.get(id) ?? [];
+      return { cantidadPendientes: turnos.length, turnos };
+    },
     resolveReservation: async (id) => {
       if (resolverUnavailable)
         throw new AppError(
@@ -582,6 +590,8 @@ test('simuladores requieren activacion explicita y logs no contienen credenciale
     ...config,
     PAGOS_DATABASE_URL: 'postgresql://test:test@localhost/test',
     RESERVAS_URL: 'http://localhost:3003',
+    RESTAURANTE_URL: 'http://localhost:3005',
+    SPA_URL: 'http://localhost:3006',
   };
   assert.throws(() => loadConfig(env), /ALLOW_SIMULATED_PROVIDERS/);
   assert.equal(
@@ -626,4 +636,138 @@ test('consumos adicionales bloquean cambios de estadia y conservan cuenta pagabl
   const paid = await pay(id, '170.00');
   assert.equal(paid.status, 201);
   assert.equal(paid.body.estado, 'APROBADO');
+});
+
+test('cierre: turnos sin atender bloquean pago y no crean intento ni bajan saldo', async () => {
+  const id = reservation(),
+    key = randomUUID();
+  await cargo(id);
+  pendingByStay.set(id, [
+    {
+      servicio: 'restaurante',
+      servicioReservaId: randomUUID(),
+      fecha: '2027-12-20',
+      hora: '12:00',
+      estado: 'CONFIRMADA',
+      personas: 1,
+      totalEstimado: '85.00',
+    },
+  ]);
+  const account = await request(`/api/v1/cuentas/${id}`);
+  assert.equal(account.body.cierre.estado, 'TURNOS_PENDIENTES');
+  assert.equal(account.body.cierre.puedePagar, false);
+  assert.equal(account.body.cierre.cantidadPendientes, 1);
+  const blocked = await pay(id, '660.00', { key });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.codigo, 'TURNOS_PENDIENTES');
+  assert.equal(
+    (
+      await db.query(
+        'SELECT count(*)::int AS n FROM pagos.pagos WHERE reserva_id=$1',
+        [id],
+      )
+    ).rows[0].n,
+    0,
+  );
+  assert.equal((await request(`/api/v1/cuentas/${id}`)).body.saldo, '660.00');
+  pendingByStay.delete(id);
+  assert.equal(
+    (await request(`/api/v1/cuentas/${id}`)).body.cierre.puedePagar,
+    true,
+  );
+  const paid = await pay(id, '660.00', { key });
+  assert.equal(paid.status, 201);
+  assert.equal(paid.body.estado, 'APROBADO');
+  assert.equal(
+    (await request(`/api/v1/cuentas/${id}`)).body.cierre.estado,
+    'PAGADA',
+  );
+  pendingUnavailable = true;
+  try {
+    assert.equal(
+      (await pay(id, '660.00', { key })).body.pagoId,
+      paid.body.pagoId,
+    );
+  } finally {
+    pendingUnavailable = false;
+  }
+});
+
+test('cierre: dependencia caída impide pagar, conserva saldo y permite reintentar la clave', async () => {
+  const id = reservation(),
+    key = randomUUID();
+  await cargo(id);
+  pendingUnavailable = true;
+  try {
+    assert.equal((await pay(id, '660.00', { key })).status, 503);
+  } finally {
+    pendingUnavailable = false;
+  }
+  assert.equal((await request(`/api/v1/cuentas/${id}`)).body.saldo, '660.00');
+  assert.equal((await pay(id, '660.00', { key })).body.estado, 'APROBADO');
+});
+
+test('estado financiero exige propietario y el endpoint interno rechaza JWT de huésped', async () => {
+  const id = reservation();
+  await cargo(id);
+  assert.equal(
+    (await request(`/api/v1/cuentas/${id}/estado`, { token: otherToken }))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await request(`/api/v1/interno/cuentas/${id}/estado`)).status,
+    401,
+  );
+  const state = await request(`/api/v1/cuentas/${id}/estado`);
+  assert.deepEqual(state.body, {
+    reservaId: id,
+    estado: 'ABIERTA',
+    operacionEnCurso: false,
+  });
+});
+
+test('liberar un turno de cuenta pagada no autoriza cambiar cargos ni crear nuevos', async () => {
+  const id = reservation(),
+    op = randomUUID();
+  const charge = await cargo(id);
+  await pay(id);
+  const guard = await internal(`/cuentas/${id}/operacion`, 'PUT', {
+    operacionId: op,
+    permitirConsumos: true,
+    soloLiberarTurno: true,
+  });
+  assert.equal(guard.status, 200);
+  assert.equal(
+    (
+      await cargo(id, '85.00', {
+        body: {
+          origen: 'RESTAURANTE',
+          origenId: randomUUID(),
+          operacionId: op,
+        },
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await internal(
+        `/cargos/${charge.body.cargoId}`,
+        'DELETE',
+        undefined,
+        randomUUID(),
+        { 'X-Operacion-Id': op },
+      )
+    ).status,
+    409,
+  );
+  assert.equal(
+    (await internal(`/cuentas/${id}/operacion/${op}`, 'DELETE')).status,
+    204,
+  );
+  const account = await request(`/api/v1/cuentas/${id}`);
+  assert.equal(account.body.total, '660.00');
+  assert.equal(account.body.pagado, '660.00');
+  assert.equal(account.body.saldo, '0.00');
 });

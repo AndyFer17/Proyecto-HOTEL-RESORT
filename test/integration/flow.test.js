@@ -16,6 +16,9 @@ import { migrate as migrateClientes } from '../../services/clientes/src/migrate.
 import { migrate as migrateHabitaciones } from '../../services/habitaciones/src/migrate.js';
 import { migrate as migrateReservas } from '../../services/reservas/src/migrate.js';
 import { migrate as migratePagos } from '../../services/pagos-notificaciones/src/migrate.js';
+import { createAdditionalApp } from '../../services/shared/additional.js';
+import { migrate as migrateRestaurant } from '../../services/restaurante/src/migrate.js';
+import { migrate as migrateSpa } from '../../services/spa-actividades/src/migrate.js';
 
 const logs = [];
 const logger = { info: (s) => logs.push(s), error: (s) => logs.push(s) };
@@ -107,6 +110,8 @@ before(async () => {
     ['TEST_HABITACIONES_DATABASE_URL', migrateHabitaciones],
     ['TEST_RESERVAS_DATABASE_URL', migrateReservas],
     ['TEST_PAGOS_DATABASE_URL', migratePagos],
+    ['TEST_RESTAURANTE_DATABASE_URL', migrateRestaurant],
+    ['TEST_SPA_DATABASE_URL', migrateSpa],
   ];
   for (const [env, migrate] of settings) {
     const db = process.env[env]
@@ -179,10 +184,116 @@ before(async () => {
   });
   await listen('reservas', reservas);
   paymentConfig.RESERVAS_URL = bases.reservas;
+  for (const [i, service] of ['restaurante', 'spa-actividades'].entries()) {
+    await listen(
+      service,
+      createAdditionalApp({
+        service,
+        db: databases[i + 4],
+        tokens: verifier,
+        config: {
+          SERVICE_TOKEN: serviceToken,
+          CLIENTES_URL: bases.clientes,
+          RESERVAS_URL: bases.reservas,
+          PAGOS_URL: bases.pagos,
+        },
+        logger,
+      }),
+    );
+  }
+  paymentConfig.RESTAURANTE_URL = bases.restaurante;
+  paymentConfig.SPA_URL = bases['spa-actividades'];
   const first = await register();
   token = first.token;
   clientId = first.id;
   otherToken = (await register()).token;
+});
+
+test('seis APIs: pago se bloquea con turno, cancelar libera el cierre y repetir no duplica', async () => {
+  const created = await createReservation(7200);
+  assert.equal(created.status, 201);
+  const stay = created.body,
+    bookingKey = randomUUID();
+  const catalog = await request('restaurante', '/api/v1/restaurante/catalogo');
+  const booking = await request('restaurante', '/api/v1/restaurante/reservas', {
+    method: 'POST',
+    bearer: token,
+    key: bookingKey,
+    body: {
+      reservaId: stay.reservaId,
+      servicioId: catalog.body.servicios[0].servicioId,
+      fecha: stay.desde,
+      hora: '12:00',
+      personas: 1,
+    },
+  });
+  assert.equal(booking.status, 201);
+  assert.equal(booking.body.cargoId, null);
+  const path = `/api/v1/cuentas/${stay.reservaId}`;
+  const account = await request('pagos', path, { bearer: token });
+  assert.equal(account.body.cierre.estado, 'TURNOS_PENDIENTES');
+  assert.equal(account.body.cierre.cantidadPendientes, 1);
+  assert.equal(account.body.total, stay.total);
+  const paymentKey = randomUUID(),
+    body = {
+      reservaId: stay.reservaId,
+      monto: stay.total,
+      metodo: 'SIMULADO',
+      tokenPago: 'tok_aprobado',
+    };
+  const blocked = await request('pagos', '/api/v1/pagos', {
+    method: 'POST',
+    bearer: token,
+    key: paymentKey,
+    body,
+  });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.codigo, 'TURNOS_PENDIENTES');
+  const cancelKey = randomUUID(),
+    cancelPath = `/api/v1/restaurante/reservas/${booking.body.servicioReservaId}`;
+  const canceled = await request('restaurante', cancelPath, {
+    method: 'DELETE',
+    bearer: token,
+    key: cancelKey,
+  });
+  assert.equal(canceled.status, 200);
+  assert.equal(canceled.body.estado, 'CANCELADA');
+  assert.equal(
+    (
+      await request('restaurante', cancelPath, {
+        method: 'DELETE',
+        bearer: token,
+        key: cancelKey,
+      })
+    ).body.estado,
+    'CANCELADA',
+  );
+  assert.equal(
+    (await request('pagos', path, { bearer: token })).body.cierre.puedePagar,
+    true,
+  );
+  const paid = await request('pagos', '/api/v1/pagos', {
+    method: 'POST',
+    bearer: token,
+    key: paymentKey,
+    body,
+  });
+  assert.equal(paid.body.estado, 'APROBADO');
+  assert.equal(
+    (await request('pagos', path, { bearer: token })).body.cierre.estado,
+    'PAGADA',
+  );
+  assert.equal(
+    (
+      await request('pagos', '/api/v1/pagos', {
+        method: 'POST',
+        bearer: token,
+        key: paymentKey,
+        body,
+      })
+    ).body.pagoId,
+    paid.body.pagoId,
+  );
 });
 
 after(async () => {

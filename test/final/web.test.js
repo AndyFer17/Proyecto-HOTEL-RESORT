@@ -82,12 +82,22 @@ function ui(t, role = 'HUESPED', handler) {
       } else data = { reservas: [stay] };
     } else if (path.startsWith('/api/v1/habitaciones/disponibilidad'))
       data = { habitaciones: [room] };
+    else if (path.startsWith('/api/v1/cuentas/') && path.endsWith('/estado'))
+      data = { estado: 'ABIERTA', operacionEnCurso: false };
     else if (path.startsWith('/api/v1/cuentas/'))
       data = {
         cargos: [
           { concepto: 'Alojamiento', monto: '400.00', estado: 'ACTIVO' },
         ],
         saldo: '400.00',
+        total: '400.00',
+        pagado: '0.00',
+        cierre: {
+          estado: 'LISTA_PARA_PAGAR',
+          puedePagar: true,
+          cantidadPendientes: 0,
+          turnos: [],
+        },
       };
     else if (path === '/api/v1/pagos') {
       status = 201;
@@ -119,6 +129,7 @@ function ui(t, role = 'HUESPED', handler) {
             hora: '12:00',
             personas: 2,
             estado: 'CONFIRMADA',
+            estadoCuenta: 'ABIERTA',
           },
         ],
       };
@@ -277,4 +288,115 @@ test('portal: ADMIN observa seis servicios y texto ajeno no ejecuta HTML', async
     win.document.body.textContent.includes('Monitoreo de los seis servicios'),
   );
   assert.equal(win.document.querySelectorAll('.card').length, 6);
+});
+
+const accountFixture = (pending = [], paid = false) => ({
+  cargos: [{ concepto: 'Alojamiento', monto: '400.00', estado: 'ACTIVO' }],
+  total: '400.00',
+  pagado: paid ? '400.00' : '0.00',
+  saldo: paid ? '0.00' : '400.00',
+  cierre: {
+    estado: paid
+      ? 'PAGADA'
+      : pending.length
+        ? 'TURNOS_PENDIENTES'
+        : 'LISTA_PARA_PAGAR',
+    puedePagar: !paid && !pending.length,
+    cantidadPendientes: pending.length,
+    turnos: pending,
+  },
+});
+const pendingTurn = {
+  servicio: 'restaurante',
+  servicioReservaId: '22222222-2222-4222-8222-222222222201',
+  fecha: '2027-01-20',
+  hora: '12:00',
+  personas: 1,
+  estado: 'CONFIRMADA',
+  totalEstimado: '85.00',
+};
+
+test('portal: cuenta con turnos muestra estimación separada y bloquea el botón de pago', async (t) => {
+  const { win, login, click, calls } = ui(t, 'HUESPED', (r) =>
+    r.path === `/api/v1/cuentas/${stay.reservaId}`
+      ? { data: accountFixture([pendingTurn]) }
+      : undefined,
+  );
+  await login();
+  click('Ver cuenta');
+  await settled(() => win.document.body.textContent.includes('Pago bloqueado'));
+  assert.ok(
+    win.document.body.textContent.includes('Estimación sin cargo: S/ 85.00'),
+  );
+  assert.ok(
+    ![...win.document.querySelectorAll('button')].some(
+      (b) => b.textContent === 'Pagar y cerrar cuenta (simulado)',
+    ),
+  );
+  assert.ok(!calls.some((r) => r.path === '/api/v1/pagos'));
+});
+
+test('portal: cancelar turno actualiza cuenta y habilita cierre sin sumar la estimación', async (t) => {
+  let pending = true;
+  const { win, login, click, calls } = ui(t, 'HUESPED', (r) => {
+    if (r.method === 'DELETE' && r.path.includes('/restaurante/reservas/')) {
+      pending = false;
+      return { data: { estado: 'CANCELADA' } };
+    }
+    if (r.path === `/api/v1/cuentas/${stay.reservaId}`)
+      return { data: accountFixture(pending ? [pendingTurn] : []) };
+  });
+  await login();
+  click('Ver cuenta');
+  await settled(() => win.document.body.textContent.includes('Pago bloqueado'));
+  click('Cancelar turno sin atender');
+  await settled(() =>
+    win.document.body.textContent.includes('Cuenta lista para pagar'),
+  );
+  assert.ok(win.document.body.textContent.includes('Saldo: S/ 400.00'));
+  const cancel = calls.find((r) => r.method === 'DELETE');
+  assert.match(cancel.headers['Idempotency-Key'], /^[0-9a-f-]{36}$/);
+});
+
+test('portal: refresca importe antes de pagar y evita confirmar una cuenta desactualizada', async (t) => {
+  let reads = 0;
+  const { win, login, click, calls } = ui(t, 'HUESPED', (r) => {
+    if (r.path === `/api/v1/cuentas/${stay.reservaId}`)
+      return {
+        data: ++reads === 1 ? accountFixture() : accountFixture([pendingTurn]),
+      };
+  });
+  await login();
+  click('Ver cuenta');
+  await settled(() =>
+    win.document.body.textContent.includes('Cuenta lista para pagar'),
+  );
+  click('Pagar y cerrar cuenta (simulado)');
+  await settled(() =>
+    win.document
+      .querySelector('#message')
+      .textContent.includes('La cuenta cambió'),
+  );
+  assert.ok(!calls.some((r) => r.path === '/api/v1/pagos'));
+});
+
+test('portal: cuenta pagada oculta cambios de estadía y presenta el cierre final', async (t) => {
+  const { win, login, click } = ui(t, 'HUESPED', (r) => {
+    if (r.path.endsWith('/estado') && r.path.startsWith('/api/v1/cuentas/'))
+      return { data: { estado: 'PAGADA' } };
+    if (r.path === `/api/v1/cuentas/${stay.reservaId}`)
+      return { data: accountFixture([], true) };
+  });
+  await login();
+  assert.ok(
+    ![...win.document.querySelectorAll('button')].some(
+      (b) => b.textContent === 'Cambiar fechas',
+    ),
+  );
+  click('Ver cuenta');
+  await settled(() =>
+    win.document.body.textContent.includes(
+      'Cuenta pagada y cerrada. No se añadirán más cargos.',
+    ),
+  );
 });

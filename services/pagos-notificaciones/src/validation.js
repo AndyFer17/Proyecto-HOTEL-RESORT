@@ -42,5 +42,9 @@ export const notificationSchema = z
   })
   .strict();
 export const operationSchema = z
-  .object({ operacionId: idSchema, permitirConsumos: z.boolean().optional() })
+  .object({
+    operacionId: idSchema,
+    permitirConsumos: z.boolean().optional(),
+    soloLiberarTurno: z.boolean().optional(),
+  })
   .strict();

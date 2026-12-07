@@ -227,6 +227,25 @@ if (final) {
     });
     assert.equal(replay.body.servicioReservaId, done.servicioReservaId);
     assert.equal(done.cargoId, null, 'reservar no cobra');
+    if (extraTotal === 0n) {
+      const open = await request(
+        'pagos',
+        '/api/v1/cuentas/' + reservation.reservaId,
+      );
+      assert.equal(open.body.cierre.puedePagar, false);
+      const early = await request('pagos', '/api/v1/pagos', {
+        method: 'POST',
+        key: randomUUID(),
+        body: {
+          reservaId: reservation.reservaId,
+          monto: open.body.saldo,
+          metodo: 'SIMULADO',
+          tokenPago: 'tok_aprobado',
+        },
+      });
+      assert.equal(early.status, 409);
+      assert.equal(early.body.codigo, 'TURNOS_PENDIENTES');
+    }
     const consumption =
       service === 'restaurante'
         ? {
@@ -268,8 +287,45 @@ if (final) {
   );
 }
 const accountPath = `/api/v1/cuentas/${reservation.reservaId}`;
+if (final) {
+  const catalog = await request('restaurante', '/api/v1/restaurante/catalogo');
+  const unused = await request('restaurante', '/api/v1/restaurante/reservas', {
+    method: 'POST',
+    key: randomUUID(),
+    body: {
+      reservaId: reservation.reservaId,
+      servicioId: catalog.body.servicios[0].servicioId,
+      fecha: reservation.desde,
+      hora: '14:00',
+      personas: 1,
+    },
+  });
+  assert.ok([201, 202].includes(unused.status));
+  const path = '/api/v1/restaurante/reservas/' + unused.body.servicioReservaId;
+  await waitFor(
+    'restaurante',
+    path,
+    (r) => r.body.estado === 'CONFIRMADA',
+    'turno sin atender',
+  );
+  const pending = await request('pagos', accountPath);
+  assert.equal(pending.body.cierre.cantidadPendientes, 1);
+  assert.equal(pending.body.cierre.puedePagar, false);
+  const canceled = await request('restaurante', path, {
+    method: 'DELETE',
+    key: randomUUID(),
+  });
+  assert.ok([200, 202].includes(canceled.status));
+  await waitFor(
+    'restaurante',
+    path,
+    (r) => r.body.estado === 'CANCELADA',
+    'turno sin atender cancelado',
+  );
+}
 const account = await request('pagos', accountPath);
 assert.equal(account.status, 200);
+assert.equal(account.body.cierre.puedePagar, true);
 const cents = BigInt(reservation.total.replace('.', '')) + extraTotal;
 assert.equal(
   account.body.saldo,
@@ -316,6 +372,10 @@ const replayPayment = await request('pagos', '/api/v1/pagos', {
 });
 assert.equal(replayPayment.body.pagoId, approved.body.pagoId);
 assert.equal((await request('pagos', accountPath)).body.saldo, '0.00');
+assert.equal(
+  (await request('pagos', accountPath)).body.cierre.estado,
+  'PAGADA',
+);
 assert.ok(approved.body.notificacionId, 'pago con aviso persistente');
 await waitFor(
   'pagos',

@@ -249,6 +249,8 @@ services:
       CLIENTES_URL: http://clientes:3001
       RESERVAS_URL: http://reservas:3003
       ALLOW_SIMULATED_PROVIDERS: 'true'
+      RESTAURANTE_URL: http://restaurante:3005
+      SPA_URL: http://spa:3006
       NOTIFICATION_POLL_MS: 1000
     ports:
       - '127.0.0.1:3004:3004'

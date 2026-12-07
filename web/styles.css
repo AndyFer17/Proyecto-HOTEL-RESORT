@@ -360,6 +360,14 @@ pre {
   display: grid;
   gap: 12px;
 }
+.checkout-turn {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.checkout-status {
+  padding: 14px 0;
+  font-weight: 600;
+}
 .line-items label {
   grid-template-columns: 1fr 80px;
   align-items: center;

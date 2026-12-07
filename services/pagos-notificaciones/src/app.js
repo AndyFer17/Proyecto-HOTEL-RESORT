@@ -11,6 +11,11 @@ import { callService } from '../../shared/client.js';
 import { createRepository } from './repository.js';
 import { createNotificationWorker } from './notifications.js';
 import {
+  createPendingResolver,
+  checkoutState,
+  financialState,
+} from './checkout.js';
+import {
   idSchema,
   cargoSchema,
   cargoUpdateSchema,
@@ -25,6 +30,7 @@ export function createApp({
   config,
   logger = console,
   resolveReservation,
+  resolvePendingTurns,
   notificationSender,
 }) {
   const app = createHttpApp({ service: 'pagos-notificaciones', logger });
@@ -32,6 +38,7 @@ export function createApp({
   const repo = createRepository(db);
   const user = authenticate(tokens);
   const internal = serviceAuth(config.SERVICE_TOKEN);
+  const pendingTurns = resolvePendingTurns ?? createPendingResolver(config);
   const resolve =
     resolveReservation ??
     (async (id, traceId) =>
@@ -89,9 +96,36 @@ export function createApp({
   });
   app.get('/api/v1/cuentas/:reservaId', user, async (req, res) => {
     const id = parse(idSchema, req.params.reservaId);
-    await owned(id, req.identity, req.traceId);
-    res.json(await repo.account(id));
+    const stay = await owned(id, req.identity, req.traceId);
+    res.json(
+      await repo.account(id, async (balance, guard) => ({
+        ...balance,
+        cierre: checkoutState(
+          balance,
+          guard,
+          stay,
+          await pendingTurns(id, req.traceId),
+        ),
+      })),
+    );
   });
+  app.get('/api/v1/cuentas/:reservaId/estado', user, async (req, res) => {
+    const id = parse(idSchema, req.params.reservaId);
+    await owned(id, req.identity, req.traceId);
+    res.json(await repo.account(id, financialState));
+  });
+  app.get(
+    '/api/v1/interno/cuentas/:reservaId/estado',
+    internal,
+    async (req, res) => {
+      res.json(
+        await repo.account(
+          parse(idSchema, req.params.reservaId),
+          financialState,
+        ),
+      );
+    },
+  );
   app.post('/api/v1/pagos', user, requireJson, async (req, res) => {
     const input = parse(paymentSchema, req.body);
     const key = idempotencyKey(req);
@@ -100,9 +134,17 @@ export function createApp({
     await owned(input.reservaId, req.identity, req.traceId);
     respond(
       res,
-      await repo.pay(key, input, req.identity, req.traceId, () =>
-        owned(input.reservaId, req.identity, req.traceId, true),
-      ),
+      await repo.pay(key, input, req.identity, req.traceId, async () => {
+        await owned(input.reservaId, req.identity, req.traceId, true);
+        const pending = await pendingTurns(input.reservaId, req.traceId);
+        if (pending.cantidadPendientes)
+          throw new AppError(
+            409,
+            'TURNOS_PENDIENTES',
+            'Antes de pagar, el personal debe registrar las atenciones realizadas o debes cancelar los turnos sin atender.',
+            pending.turnos,
+          );
+      }),
     );
   });
   app.post(
@@ -156,6 +198,7 @@ export function createApp({
           input.operacionId,
           req.traceId,
           input.permitirConsumos,
+          input.soloLiberarTurno,
         ),
       );
     },
