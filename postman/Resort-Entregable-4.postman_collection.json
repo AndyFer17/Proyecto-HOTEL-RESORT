@@ -1,8 +1,8 @@
 {
   "info": {
-    "name": "Hotel Resort - Entregable 4 - Seis servicios SOA",
+    "name": "Hotel Resort · Entregable 4 · Portal, personal y seis servicios",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Demostracion final: alojamiento, restaurante, masaje y actividad, cuenta consolidada y pago/aviso SIMULADOS. Ejecutar en orden desde 01. Reintentos de turnos mediante Runner. No exportar tokens."
+    "description": "Ejecutar en orden con el entorno local generado por pnpm postman:prepare. Turnos sin cargo, consumos registrados por personal, cuenta y pagos/avisos simulados. No exportar tokens ni el entorno privado."
   },
   "variable": [
     {
@@ -98,7 +98,8 @@
               "const end = new Date(start); end.setUTCDate(end.getUTCDate() + 2);",
               "pm.collectionVariables.set('desde', start.toISOString().slice(0, 10)); pm.collectionVariables.set('hasta', end.toISOString().slice(0, 10));",
               "pm.collectionVariables.unset('accessToken'); pm.collectionVariables.set('polls', 0);",
-              "for(const k of ['rest','spa','kayak']){pm.collectionVariables.set(k+'Key',pm.variables.replaceIn('{{$guid}}'));pm.collectionVariables.unset(k+'Total');}pm.collectionVariables.set('extraPolls',0);"
+              "for(const k of ['rest','spa','kayak']){pm.collectionVariables.set(k+'Key',pm.variables.replaceIn('{{$guid}}'));pm.collectionVariables.unset(k+'Total');}pm.collectionVariables.set('extraPolls',0);",
+              "for(const k of ['restConsumoKey','spaConsumoKey','kayakConsumoKey','restForbiddenKey'])pm.collectionVariables.set(k,pm.variables.replaceIn('{{$guid}}'));"
             ]
           }
         },
@@ -387,7 +388,7 @@
       ]
     },
     {
-      "name": "10 Reservar y cargar rest",
+      "name": "10 Reservar turno sin cargo rest",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/restaurante/reservas",
@@ -444,7 +445,7 @@
       ]
     },
     {
-      "name": "11 Esperar cargo confirmado rest",
+      "name": "11 Esperar turno reservado rest",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/v1/restaurante/reservas/{{restId}}",
@@ -467,7 +468,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Consulta HTTP 200',()=>pm.response.to.have.status(200));",
-              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno y cargo confirmados',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('restTotal',b.total);pm.collectionVariables.set('extraPolls',0);}"
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno reservado sin consumo',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('restTotal',b.total);pm.collectionVariables.set('extraPolls',0);}",
+              "pm.test('Reservar no cobra',()=>pm.expect(pm.response.json().cargoId).to.eql(null));"
             ]
           }
         }
@@ -551,7 +553,7 @@
       ]
     },
     {
-      "name": "14 Reservar y cargar spa",
+      "name": "14 Reservar turno sin cargo spa",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/spa-actividades/reservas",
@@ -608,7 +610,7 @@
       ]
     },
     {
-      "name": "15 Esperar cargo confirmado spa",
+      "name": "15 Esperar turno reservado spa",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/v1/spa-actividades/reservas/{{spaId}}",
@@ -631,7 +633,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Consulta HTTP 200',()=>pm.response.to.have.status(200));",
-              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno y cargo confirmados',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('spaTotal',b.total);pm.collectionVariables.set('extraPolls',0);}"
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno reservado sin consumo',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('spaTotal',b.total);pm.collectionVariables.set('extraPolls',0);}",
+              "pm.test('Reservar no cobra',()=>pm.expect(pm.response.json().cargoId).to.eql(null));"
             ]
           }
         }
@@ -715,7 +718,7 @@
       ]
     },
     {
-      "name": "18 Reservar y cargar kayak",
+      "name": "18 Reservar turno sin cargo kayak",
       "request": {
         "method": "POST",
         "url": "{{baseUrl}}/api/v1/spa-actividades/reservas",
@@ -772,7 +775,7 @@
       ]
     },
     {
-      "name": "19 Esperar cargo confirmado kayak",
+      "name": "19 Esperar turno reservado kayak",
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/v1/spa-actividades/reservas/{{kayakId}}",
@@ -795,7 +798,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Consulta HTTP 200',()=>pm.response.to.have.status(200));",
-              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno y cargo confirmados',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('kayakTotal',b.total);pm.collectionVariables.set('extraPolls',0);}"
+              "const b=pm.response.json(),n=Number(pm.collectionVariables.get('extraPolls')||0);if(b.estado==='PENDIENTE'&&n<20){pm.collectionVariables.set('extraPolls',n+1);setTimeout(()=>pm.execution.setNextRequest(pm.info.requestName),500);}else{pm.test('Turno reservado sin consumo',()=>pm.expect(b.estado).to.eql('CONFIRMADA'));pm.collectionVariables.set('kayakTotal',b.total);pm.collectionVariables.set('extraPolls',0);}",
+              "pm.test('Reservar no cobra',()=>pm.expect(pm.response.json().cargoId).to.eql(null));"
             ]
           }
         }
@@ -850,7 +854,419 @@
       ]
     },
     {
-      "name": "21 Consultar cuenta consolidada",
+      "name": "21 Cuenta antes de consumos",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/cuentas/{{reservaId}}",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Solo cargo de alojamiento',()=>pm.expect(pm.response.json().cargos.filter(c=>c.estado==='ACTIVO').length).to.eql(1));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 Iniciar sesión de RESTAURANTE",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{restauranteEmail}}\",\n  \"password\": \"{{restaurantePassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('restauranteToken',pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 Registrar atención rest",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/restaurante/personal/reservas/{{restId}}/consumo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{restConsumoKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{restauranteToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productoId\": \"44444444-4444-4444-8444-444444444401\",\n      \"cantidad\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
+              "pm.collectionVariables.set('restTotal',pm.response.json().detalleConsumo.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 Repetir consumo sin duplicar",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/restaurante/personal/reservas/{{restId}}/consumo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{restConsumoKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{restauranteToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productoId\": \"44444444-4444-4444-8444-444444444401\",\n      \"cantidad\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
+              "pm.collectionVariables.set('restTotal',pm.response.json().detalleConsumo.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 Huésped no registra consumos",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/restaurante/personal/reservas/{{restId}}/consumo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{restForbiddenKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productoId\": \"44444444-4444-4444-8444-444444444401\",\n      \"cantidad\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('HTTP 403',()=>pm.response.to.have.status(403));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 Iniciar sesión de SPA",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{spaEmail}}\",\n  \"password\": \"{{spaPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('spaToken',pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 Registrar atención spa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/personal/reservas/{{spaId}}/consumo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{spaConsumoKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{spaToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
+              "pm.collectionVariables.set('spaTotal',pm.response.json().detalleConsumo.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 Registrar atención kayak",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/spa-actividades/personal/reservas/{{kayakId}}/consumo",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{kayakConsumoKey}}"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{spaToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Consumo confirmado',()=>pm.expect(pm.response.json().estado).to.eql('CONSUMIDA'));",
+              "pm.collectionVariables.set('kayakTotal',pm.response.json().detalleConsumo.total);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 Iniciar sesión de ADMIN",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('adminToken',pm.response.json().accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 Monitorear los seis servicios",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/operacion/estado",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200',()=>pm.response.to.have.status(200));",
+              "pm.test('Seis servicios disponibles',()=>{const s=pm.response.json().servicios;pm.expect(s.length).to.eql(6);pm.expect(s.every(x=>x.disponible)).to.eql(true);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "31 Consultar cuenta consolidada",
       "request": {
         "method": "GET",
         "header": [],
@@ -880,7 +1296,7 @@
       ]
     },
     {
-      "name": "22 Simular pago rechazado",
+      "name": "32 Simular pago rechazado",
       "request": {
         "method": "POST",
         "header": [
@@ -928,7 +1344,7 @@
       ]
     },
     {
-      "name": "23 Verificar saldo tras rechazo",
+      "name": "33 Verificar saldo tras rechazo",
       "request": {
         "method": "GET",
         "header": [],
@@ -958,7 +1374,7 @@
       ]
     },
     {
-      "name": "24 Simular pago aprobado",
+      "name": "34 Simular pago aprobado",
       "request": {
         "method": "POST",
         "header": [
@@ -1006,7 +1422,7 @@
       ]
     },
     {
-      "name": "25 Repetir pago sin cobrar dos veces",
+      "name": "35 Repetir pago sin cobrar dos veces",
       "request": {
         "method": "POST",
         "header": [
@@ -1054,7 +1470,7 @@
       ]
     },
     {
-      "name": "26 Cuenta pagada",
+      "name": "36 Cuenta pagada",
       "request": {
         "method": "GET",
         "header": [],
@@ -1084,7 +1500,7 @@
       ]
     },
     {
-      "name": "27 Esperar aviso simulado persistente",
+      "name": "37 Esperar aviso simulado persistente",
       "request": {
         "method": "GET",
         "header": [],
@@ -1115,7 +1531,7 @@
       ]
     },
     {
-      "name": "28 Rechazar cancelacion de reserva pagada",
+      "name": "38 Rechazar cancelacion de reserva pagada",
       "request": {
         "method": "DELETE",
         "header": [
@@ -1149,7 +1565,7 @@
       ]
     },
     {
-      "name": "29 Rechazar cuenta sin JWT",
+      "name": "39 Rechazar cuenta sin JWT",
       "request": {
         "method": "GET",
         "header": [],
@@ -1168,7 +1584,7 @@
       ]
     },
     {
-      "name": "30 Ocultar ruta interna desde Gateway",
+      "name": "40 Ocultar ruta interna desde Gateway",
       "request": {
         "method": "GET",
         "header": [],

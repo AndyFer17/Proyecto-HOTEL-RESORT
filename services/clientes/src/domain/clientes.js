@@ -27,7 +27,7 @@ export async function createClientesService(repository, tokens, ttl) {
         input.password,
         client?.passwordHash ?? dummyHash,
       );
-      if (!client || !valid)
+      if (!client || !valid || client.activo === false)
         throw new AppError(
           401,
           'CREDENCIALES_INVALIDAS',

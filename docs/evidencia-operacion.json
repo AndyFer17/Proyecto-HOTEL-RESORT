@@ -1,0 +1,87 @@
+{
+  "fecha": "2026-12-07T05:24:19.726Z",
+  "ambiente": "Docker local, PostgreSQL 17, Gateway Nginx, HTTP loopback",
+  "resultados": [
+    {
+      "caso": "Cancelación coordinada de habitación, restaurante y Spa",
+      "resultado": "APROBADO",
+      "saldoFinal": "0.00",
+      "turnosFinales": "CANCELADA",
+      "replayHTTP": 204
+    },
+    {
+      "caso": "Huésped y SPA no registran consumos de restaurante",
+      "resultado": "APROBADO",
+      "http": 403
+    },
+    {
+      "caso": "Caída de Pagos y reinicio de Restaurante con consumo pendiente",
+      "resultado": "APROBADO",
+      "httpInicial": 202,
+      "estadoFinal": "CONSUMIDA",
+      "recuperacionMs": 8836
+    },
+    {
+      "caso": "Consumo con precios del menú y replay sin duplicar",
+      "resultado": "APROBADO",
+      "cargo": "97.00",
+      "cargosRestaurante": 1
+    },
+    {
+      "caso": "Recreación de Restaurante sin recrear Gateway",
+      "resultado": "APROBADO",
+      "disponibilidadMs": 2076
+    },
+    {
+      "caso": "Monitoreo ADMIN verifica los seis servicios",
+      "resultado": "APROBADO",
+      "disponibles": 6
+    }
+  ],
+  "rendimiento": [
+    {
+      "concurrencia": 1,
+      "peticiones": 60,
+      "estadosHTTP": {
+        "200": 60
+      },
+      "duracionMs": 175,
+      "solicitudesPorSegundo": 343.37,
+      "p50Ms": 2.83,
+      "p95Ms": 3.47,
+      "p99Ms": 4.55
+    },
+    {
+      "concurrencia": 5,
+      "peticiones": 60,
+      "estadosHTTP": {
+        "200": 60
+      },
+      "duracionMs": 69,
+      "solicitudesPorSegundo": 873.01,
+      "p50Ms": 4.78,
+      "p95Ms": 10.54,
+      "p99Ms": 14.59
+    },
+    {
+      "concurrencia": 10,
+      "peticiones": 60,
+      "estadosHTTP": {
+        "200": 60
+      },
+      "duracionMs": 49,
+      "solicitudesPorSegundo": 1230.65,
+      "p50Ms": 6.74,
+      "p95Ms": 17.99,
+      "p99Ms": 25.36
+    }
+  ],
+  "equipo": {
+    "plataforma": "win32",
+    "node": "v24.21.0",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "procesadoresLogicos": 16,
+    "ramGiB": 16
+  },
+  "limite": "Muestra de lectura local de 180 solicitudes, sin TLS ni usuarios externos. No acredita capacidad de producción ni carga sostenida."
+}

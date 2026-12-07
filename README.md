@@ -4,7 +4,7 @@ Prototipo académico SOA con seis servicios de negocio: **Clientes, Habitaciones
 
 La política de esta demostración es **reserva confirmada con cargo pendiente y cobro al finalizar**. No se exige un pago para crear la reserva. Las reservas pagadas no pueden cancelarse automáticamente: responden 409 y requieren gestión manual. El flujo con anticipos o reembolsos reales queda fuera del prototipo.
 
-Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y Pagos rechaza arrancar con `NODE_ENV=production`. El prototipo no mueve dinero ni envía correo/SMS real. Restaurante y Spa/Actividades integran turnos y consumos de paquetes con la cuenta de la estadía. La interfaz de demostración es Postman; no se requiere un portal para ejecutar las APIs.
+Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y Pagos rechaza arrancar con `NODE_ENV=production`. El prototipo no mueve dinero ni envía correo/SMS real. Restaurante y Spa/Actividades integran turnos y consumos de paquetes con la cuenta de la estadía. El portal web funciona en el Gateway y Postman conserva una demostración reproducible. El personal tiene roles de recepción, restaurante, Spa y administración.
 
 | Componente           | Función                                             | Acceso local            |
 | -------------------- | --------------------------------------------------- | ----------------------- |
@@ -18,9 +18,9 @@ Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y P
 
 ## Entregable 4 — Semana 18
 
-La entrega final incorpora Restaurante (API 3005, PostgreSQL 5437) y Spa/Actividades (API 3006, PostgreSQL 5438). Ejecuta `pnpm smoke:final` o importa [la colección final de 30 peticiones](postman/Resort-Entregable-4.postman_collection.json). El recorrido incluye habitación, menú para dos, masaje y kayak, cuatro cargos consolidados, pago y aviso simulados.
+La entrega final incorpora Restaurante (API 3005, PostgreSQL 5437) y Spa/Actividades (API 3006, PostgreSQL 5438). Ejecuta `pnpm smoke:final` o importa [la colección final de 40 peticiones](postman/Resort-Entregable-4.postman_collection.json). El recorrido incluye habitación, turnos sin cargo, consumo de menú y atención de masaje/kayak registrados por personal, cuenta consolidada, pago y aviso simulados.
 
-La reserva del paquete registra el compromiso y el consumo correspondiente en la cuenta. El catálogo determina precio por persona y cupo en turnos fijos de una hora. No representa una orden de cocina ni una sesión físicamente atendida. Los cambios automáticos de estadía se rechazan si hay consumos adicionales activos, para no dejar turnos fuera de fechas ni cargos huérfanos.
+Reservar mesa o turno retiene cupo sin generar cargo. El personal de Restaurante registra productos y cantidades con precios del servidor; Spa registra la atención al precio reservado. Cancelar una estadía cancela sus turnos sin atender; modificar fechas también cancela esos turnos una vez ajustado el alojamiento. Los consumos ya registrados y las cuentas pagadas protegen cambios con 409. [Políticas, roles, portal y métricas](docs/operacion-y-portal.md).
 
 - [Informe final Word, Entregables 1 a 4](docs/entregables/Informe_Final_SOA_Hotel_Resort.docx).
 - [Arquitectura final y contratos](docs/entregable-4.md).
@@ -36,6 +36,8 @@ pnpm install --frozen-lockfile
 pnpm setup:dev
 docker compose config --quiet
 docker compose up --build --wait --wait-timeout 180
+pnpm personal:demo
+pnpm postman:prepare
 pnpm smoke:final
 ```
 
@@ -55,9 +57,13 @@ docker compose down
 
 El Gateway expone HTTP solo en loopback. Para acceso remoto debe agregarse terminación TLS con certificado válido en un proxy de confianza y controlar los puertos directos; no se ofrece HTTPS comercial en esta demo. El acceso directo a 3001–3004 permite depuración local y debe mantenerse privado. El Gateway bloquea `/api/v1/interno`, pero las llamadas entre servicios usan sus direcciones internas y token compartido.
 
+## Portal y personal
+
+Abre `http://127.0.0.1:8080`. Regístrate como huésped para reservar, consultar la cuenta y simular el pago. Los accesos del personal están en `.local/personal-demo.json`, generado por `pnpm personal:demo` y excluido de Git. ADMIN gestiona el personal y consulta el monitoreo; RECEPCION consulta estadías; RESTAURANTE y SPA registran sus atenciones. La autorización está en las APIs y la baja del personal invalida su autorización vigente.
+
 ## Probar con Postman
 
-Importa [la colección final de seis servicios](postman/Resort-Entregable-4.postman_collection.json) y ejecútala en orden con `baseUrl=http://127.0.0.1:8080`. Genera datos ficticios, guarda el JWT y los identificadores en variables y recorre registro → login → disponibilidad → reserva → restaurante → masaje → kayak → cuenta → pago rechazado → pago aprobado → aviso → cancelación rechazada de una reserva pagada.
+Importa [la colección final de seis servicios](postman/Resort-Entregable-4.postman_collection.json) y el entorno privado `.local/Hotel-Resort-Local.postman_environment.json` generado por `pnpm postman:prepare`. Selecciona ese entorno y ejecútala en orden con `baseUrl=http://127.0.0.1:8080`. Genera datos ficticios, guarda el JWT y los identificadores en variables y recorre registro → login → disponibilidad → reserva → turnos → login de personal → consumo de restaurante/atención de Spa → cuenta → pago rechazado → pago aprobado → aviso → cancelación rechazada de una reserva pagada.
 
 El pago usa `metodo=SIMULADO` y `tokenPago=tok_aprobado` o `tok_rechazado`. Son instrucciones del proveedor de prueba y no credenciales reales. Elimina `accessToken` y datos de ejecución antes de exportar una colección para compartirla. La colección antigua de Clientes se conserva para sus escenarios específicos.
 
@@ -111,7 +117,8 @@ services/reservas/              Estadías y coordinación recuperable
 services/pagos-notificaciones/  Cargos, cobros y avisos
 services/restaurante/           Turnos y consumo de menú
 services/spa-actividades/       Turnos de masaje y kayak
-test/final/                    Reintentos y cupos de adicionales
+test/final/                    Reintentos, cupos, personal y pruebas DOM
+web/                           Portal de huésped y personal
 services/shared/                Errores, HTTP, seguridad y utilidades comunes
 test/integration/               Escenarios entre los cuatro servicios
 scripts/                       Setup, migraciones, lanzadores, contratos y smoke
@@ -126,4 +133,4 @@ docs/                          Arquitectura, decisiones y evidencia
 - [Guion de defensa](docs/entrega-y-defensa.md).
 - [Colaboración](CONTRIBUTING.md).
 
-El informe académico plantea seis servicios; la tercera entrega implementó cuatro y la cuarta completa los dos dominios adicionales. La implementación debe comprobarse con persistencia, comunicación, escenarios de fallo y evidencia reproducible. Quedan fuera los proveedores reales, reembolsos, cuentas de empleados, frontend y la atención física y la gestión administrativa avanzada. No se presenta como plataforma lista para operación comercial.
+El informe académico plantea seis servicios; la tercera entrega implementó cuatro y la cuarta completa los dos dominios adicionales. La implementación debe comprobarse con persistencia, comunicación, escenarios de fallo y evidencia reproducible. Quedan fuera los proveedores reales, reembolsos, verificación externa de atención física, backups administrados y gestión comercial avanzada. No se presenta como plataforma lista para operación comercial.

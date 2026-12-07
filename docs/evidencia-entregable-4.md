@@ -1,23 +1,27 @@
-# Evidencia de la entrega final
+# Evidencia final verificable
 
-Fecha de revisión: 6 de diciembre de 2026 (America/Bogota).
+Las evidencias de cada revisión se identifican por ejecución. Los archivos crudos con JWT, cuerpos o contraseñas permanecen en `.local`, excluidos de Git y del ZIP.
 
-| Comprobación                         | Resultado observado                                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| pnpm install --frozen-lockfile       | Correcto, sin cambiar dependencias                                                                                    |
-| pnpm check                           | ESLint, Prettier, seis OpenAPI y 94 pruebas aprobadas, 0 fallidas, 0 omitidas                                         |
-| pnpm audit --prod --audit-level=high | Sin vulnerabilidades conocidas en esta ejecución                                                                      |
-| docker compose config --quiet        | Configuración válida                                                                                                  |
-| docker compose up --build --wait     | Seis PostgreSQL 17, seis APIs y Nginx saludables                                                                      |
-| pnpm smoke                           | Flujo anterior de cuatro dominios aprobado sobre Docker                                                               |
-| pnpm smoke:final                     | Seis APIs, restaurante, masaje, kayak, cuatro cargos, pago rechazado/aprobado, aviso y rechazos controlados aprobados |
+| Verificación                           | Resultado local de la versión operativa                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Calidad completa                       | pnpm check: 110 pruebas aprobadas, 0 fallidas/omitidas; ESLint, formato y seis contratos válidos.                               |
+| Pruebas focalizadas de Restaurante/Spa | 20 aprobadas: JWT, propiedad, precios, consumo único, recuperación, cupos, cancelación y compatibilidad v1.                     |
+| Personal y métricas                    | 5 aprobadas: ADMIN, alta idempotente, revocación, auditoría y protección de métricas.                                           |
+| Portal DOM                             | 5 aprobadas: sesión sin JWT en Storage, formularios, reintento con la misma clave, menú y prevención de interpretación de HTML. |
+| Postman/Newman                         | 40 peticiones definidas; 41 ejecutadas por una consulta de espera; 69 aserciones aprobadas; 0 fallos.                           |
+| Smoke final                            | Seis APIs reales, PostgreSQL y Gateway; turnos sin cargo, consumo por personal, cuenta y simuladores.                           |
+| Cancelación coordinada                 | Habitación y turnos sin atender cancelados; saldo 0.00; replay 204.                                                             |
+| Recuperación con contenedores          | Pagos detenido y Restaurante reiniciado; respuesta inicial 202; recuperación CONSUMIDA y un solo cargo.                         |
+| Monitoreo                              | ADMIN consultó los seis servicios disponibles, con métricas internas protegidas.                                                |
 
-La suite focalizada de Restaurante y Spa/Actividades usa JWT real, SQL y HTTP, con dependencias simuladas para inducir pérdida de respuesta y fallos. El smoke final usa las seis APIs reales por Gateway, procesos Docker y PostgreSQL. No se suman peticiones, aserciones y pruebas como si fueran la misma métrica.
+La ejecución de recuperación del 7 de diciembre de 2026 a las 00:24 (Bogotá; 05:24 UTC) tardó 8836 ms desde la orden de volver a iniciar las APIs hasta observar CONSUMIDA. Es una medición del escenario descrito, no un compromiso de tiempo de recuperación para producción. [Datos sanitizados](evidencia-operacion.json).
 
-Desglose de pruebas: Clientes 16, Habitaciones 20, Reservas 14, Pagos/Notificaciones 20, adicionales 14 (7 por dominio), integración/seguridad 10. Total 94.
+La medición de lecturas utilizó 60 consultas en cada nivel de concurrencia (1, 5 y 10), repartidas entre catálogo de Restaurante, catálogo de Spa y disponibilidad de Habitaciones. Todas las 180 respuestas fueron 200. p95: 3.47, 10.54 y 17.99 ms; p99: 4.55, 14.59 y 25.36 ms. Equipo: Windows, i7-13620H, 16 procesadores lógicos, 16 GiB, Node 24.21, Docker y PostgreSQL 17. Es una muestra corta en loopback, sin TLS ni tráfico externo; no acredita carga sostenida, escrituras masivas ni escalabilidad comercial.
 
-La evidencia SQL agregada no contiene identidades ni credenciales. La ejecución [47747584825 de GitHub Actions](https://github.com/AndyFer17/Proyecto-HOTEL-RESORT/actions/runs/47747584825) concluyó success para el commit 2c20171, con seis PostgreSQL por TCP y ambos smoke. Los resultados locales se observaron directamente. La comparación antes/después de reiniciar Restaurante y Spa conservó todos los agregados; véase evidencia-datos-final.json.
+Reproducción: `pnpm evidence:operacion`, después de iniciar Compose y preparar el personal. El comando detiene temporalmente dos APIs y las vuelve a iniciar en un `finally`; no elimina volúmenes. CI ejecuta la recuperación sin publicar secretos ni modificar el repositorio.
 
-## Ejecución de la colección final
+[Resumen de Newman](evidencia-postman-final.json). [Políticas y límites de la validación del portal](operacion-y-portal.md). Las pruebas DOM validan lógica; la comprobación visual en Brave quedó interrumpida por la herramienta al no identificar con seguridad su URL.
 
-Newman ejecutó Resort-Entregable-4.postman_collection.json: 30 peticiones, 49 aserciones, cero fallos y cero pendientes. El resumen sanitizado está en evidencia-postman-final.json. El reporte crudo queda fuera de Git porque contiene variables de autenticación. No se incorporó Newman a las dependencias de producción.
+La ejecución anterior de la primera integración de seis servicios aprobó 94 pruebas, 30 peticiones y 49 aserciones; es histórica y queda trazada en PR 3. El resultado completo de calidad y CI de la revisión actual se registra en su PR, sin mezclar cifras de revisiones diferentes.
+
+GitHub Actions de la revisión funcional: [47755465917](https://github.com/AndyFer17/Proyecto-HOTEL-RESORT/actions/runs/47755465917), SUCCESS en 8ac05d0. La comprobación de DNS dinámico posterior recreó Restaurante conservando el contenedor Gateway y verificó respuesta correcta. El PR 4 conserva los checks de la revisión final.

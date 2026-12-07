@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - Clientes",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "description": "Servicio implementado. Errores uniformes y UUID. Los endpoints internos previstos requieren identidad de servicio independiente del JWT de huésped."
   },
   "servers": [
@@ -749,6 +749,502 @@
         },
         "security": []
       }
+    },
+    "/api/v1/interno/metricas": {
+      "get": {
+        "summary": "Métricas agregadas del proceso; sin cuerpos ni identidades",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servicio": {
+                      "type": "string"
+                    },
+                    "uptimeSegundos": {
+                      "type": "integer"
+                    },
+                    "memoriaRssBytes": {
+                      "type": "integer"
+                    },
+                    "rutas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ruta": {
+                            "type": "string"
+                          },
+                          "metodo": {
+                            "type": "string"
+                          },
+                          "estado": {
+                            "type": "integer"
+                          },
+                          "peticiones": {
+                            "type": "integer"
+                          },
+                          "totalMs": {
+                            "type": "integer"
+                          },
+                          "maxMs": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
+    },
+    "/api/v1/personal": {
+      "get": {
+        "summary": "ADMIN: listar personal",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleados": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "empleadoId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "email": {
+                            "type": "string"
+                          },
+                          "rol": {
+                            "type": "string",
+                            "enum": ["RECEPCION", "RESTAURANTE", "SPA", "ADMIN"]
+                          },
+                          "activo": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      },
+      "post": {
+        "summary": "ADMIN: alta de personal idempotente",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleadoId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "rol": {
+                      "type": "string",
+                      "enum": ["RECEPCION", "RESTAURANTE", "SPA", "ADMIN"]
+                    },
+                    "activo": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Empleado creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleadoId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "rol": {
+                      "type": "string",
+                      "enum": ["RECEPCION", "RESTAURANTE", "SPA", "ADMIN"]
+                    },
+                    "activo": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["nombre", "email", "password", "rol"],
+                "properties": {
+                  "nombre": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 128,
+                    "writeOnly": true
+                  },
+                  "telefono": {
+                    "type": "string"
+                  },
+                  "rol": {
+                    "type": "string",
+                    "enum": ["RECEPCION", "RESTAURANTE", "SPA", "ADMIN"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/personal/{id}": {
+      "patch": {
+        "summary": "ADMIN: activar, desactivar o cambiar rol; revocación inmediata del personal",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "empleadoId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "nombre": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "rol": {
+                      "type": "string",
+                      "enum": ["RECEPCION", "RESTAURANTE", "SPA", "ADMIN"]
+                    },
+                    "activo": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["activo", "rol"],
+                "properties": {
+                  "activo": {
+                    "type": "boolean"
+                  },
+                  "rol": {
+                    "type": "string",
+                    "enum": ["RECEPCION", "RESTAURANTE", "SPA", "ADMIN"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/interno/personal/verificar": {
+      "post": {
+        "summary": "Validar JWT y vigencia del empleado en Clientes",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "activo": {
+                      "type": "boolean"
+                    },
+                    "rol": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "writeOnly": true,
+                    "maxLength": 4096
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/operacion/estado": {
+      "get": {
+        "summary": "ADMIN: estado y métricas de los seis procesos",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fecha": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "servicios": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -782,6 +1278,11 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT RS256"
+      },
+      "serviceAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token interno de servicio; bloqueado desde Gateway."
       }
     }
   }

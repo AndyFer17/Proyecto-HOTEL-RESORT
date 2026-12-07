@@ -56,6 +56,13 @@ services:
       JWT_ISSUER: resort-clientes
       JWT_AUDIENCE: resort-api
       JWT_TTL_SECONDS: 900
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+      HABITACIONES_URL: http://habitaciones:3002
+      CLIENTES_URL: http://clientes:3001
+      RESERVAS_URL: http://reservas:3003
+      PAGOS_URL: http://pagos:3004
+      RESTAURANTE_URL: http://restaurante:3005
+      SPA_URL: http://spa:3006
     ports:
       - '127.0.0.1:3001:3001'
     depends_on:
@@ -172,6 +179,8 @@ services:
       SERVICE_TOKEN: ${SERVICE_TOKEN:?Ejecuta pnpm setup:dev}
       DEPENDENCY_TIMEOUT_MS: 3000
       CLIENTES_URL: http://clientes:3001
+      RESTAURANTE_URL: http://restaurante:3005
+      SPA_URL: http://spa:3006
       HABITACIONES_URL: http://habitaciones:3002
       PAGOS_URL: http://pagos:3004
     ports:
@@ -237,6 +246,7 @@ services:
       JWT_AUDIENCE: resort-api
       SERVICE_TOKEN: ${SERVICE_TOKEN:?Ejecuta pnpm setup:dev}
       DEPENDENCY_TIMEOUT_MS: 3000
+      CLIENTES_URL: http://clientes:3001
       RESERVAS_URL: http://reservas:3003
       ALLOW_SIMULATED_PROVIDERS: 'true'
       NOTIFICATION_POLL_MS: 1000
@@ -297,6 +307,7 @@ services:
       JWT_ISSUER: resort-clientes
       JWT_AUDIENCE: resort-api
       SERVICE_TOKEN: ${SERVICE_TOKEN}
+      CLIENTES_URL: http://clientes:3001
       RESERVAS_URL: http://reservas:3003
       PAGOS_URL: http://pagos:3004
     ports: ['127.0.0.1:3005:3005']
@@ -357,6 +368,7 @@ services:
       JWT_ISSUER: resort-clientes
       JWT_AUDIENCE: resort-api
       SERVICE_TOKEN: ${SERVICE_TOKEN}
+      CLIENTES_URL: http://clientes:3001
       RESERVAS_URL: http://reservas:3003
       PAGOS_URL: http://pagos:3004
     ports: ['127.0.0.1:3006:3006']
@@ -391,6 +403,7 @@ services:
       - /var/cache/nginx:uid=101,gid=101,mode=0700
     volumes:
       - ./infra/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./web:/usr/share/nginx/html:ro
     ports:
       - '127.0.0.1:8080:8080'
     depends_on:

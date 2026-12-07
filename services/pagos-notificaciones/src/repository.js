@@ -182,6 +182,34 @@ async function account(tx, id) {
 
 export function createRepository(db) {
   return {
+    async replayCargo(key, input) {
+      const row = (
+        await db.query(
+          "SELECT huella,estado_http,respuesta FROM pagos.solicitudes_idempotentes WHERE ambito='servicio:crear-cargo' AND clave=$1",
+          [key],
+        )
+      ).rows[0];
+      if (!row) return null;
+      if (row.huella !== fingerprint(input))
+        throw conflict('IDEMPOTENCIA_CONFLICTO', 'La clave tiene otros datos.');
+      return row.estado_http === null
+        ? null
+        : { status: row.estado_http, body: row.respuesta };
+    },
+    async verifyGuard(id, operationId) {
+      const row = (
+        await db.query(
+          'SELECT operacion_id FROM pagos.cuentas WHERE reserva_id=$1',
+          [id],
+        )
+      ).rows[0];
+      if (row?.operacion_id !== operationId)
+        throw conflict(
+          'OPERACION_CONFLICTO',
+          'No se posee el bloqueo financiero.',
+        );
+      return { operacionId: operationId };
+    },
     async replayPayment(user, key, input) {
       // El JWT ya autentico al sujeto. Solo se consulta su propio ambito; no se
       // necesita la disponibilidad actual de Reservas para repetir un resultado.
@@ -225,7 +253,10 @@ export function createRepository(db) {
     async createCargo(key, input, traceId, verifyReservation = async () => {}) {
       return idempotent(db, 'servicio:crear-cargo', key, input, async (tx) => {
         const guard = await lockAccount(tx, input.reservaId);
-        if (guard.operacion_id)
+        if (
+          (guard.operacion_id && guard.operacion_id !== input.operacionId) ||
+          (input.operacionId && guard.operacion_id !== input.operacionId)
+        )
           throw conflict(
             'CUENTA_EN_OPERACION',
             'La cuenta tiene una operacion en curso.',
@@ -286,12 +317,22 @@ export function createRepository(db) {
         return { status: 201, body: mapCargo(row) };
       });
     },
-    async guardAccount(key, id, operationId, traceId) {
+    async guardAccount(
+      key,
+      id,
+      operationId,
+      traceId,
+      permitirConsumos = false,
+    ) {
       return idempotent(
         db,
         'servicio:bloquear-cuenta',
         key,
-        { id, operationId },
+        {
+          id,
+          operationId,
+          ...(permitirConsumos ? { permitirConsumos: true } : {}),
+        },
         async (tx) => {
           const guard = await lockAccount(tx, id);
           await requireUnpaid(tx, id);
@@ -299,7 +340,7 @@ export function createRepository(db) {
             "SELECT cargo_id FROM pagos.cargos WHERE reserva_id=$1 AND origen<>'HABITACION' AND estado='ACTIVO' LIMIT 1",
             [id],
           );
-          if (extras.rows.length)
+          if (extras.rows.length && !permitirConsumos)
             throw conflict(
               'CONSUMOS_COMPROMETIDOS',
               'La estadia tiene consumos adicionales comprometidos. No admite cambios automaticos.',

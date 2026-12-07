@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort Bahía Azul Habitaciones",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "description": "Inventario funcional con bloqueos transaccionales, exclusión de solapamientos, estado operativo e idempotencia persistente. Intervalos [desde,hasta), zona America/Lima y máximo 30 noches. Las rutas internas usan identidad de servicio, no JWT de huésped."
   },
   "servers": [
@@ -1212,6 +1212,83 @@
           }
         }
       }
+    },
+    "/api/v1/interno/metricas": {
+      "get": {
+        "summary": "Métricas agregadas del proceso; sin cuerpos ni identidades",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servicio": {
+                      "type": "string"
+                    },
+                    "uptimeSegundos": {
+                      "type": "integer"
+                    },
+                    "memoriaRssBytes": {
+                      "type": "integer"
+                    },
+                    "rutas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ruta": {
+                            "type": "string"
+                          },
+                          "metodo": {
+                            "type": "string"
+                          },
+                          "estado": {
+                            "type": "integer"
+                          },
+                          "peticiones": {
+                            "type": "integer"
+                          },
+                          "totalMs": {
+                            "type": "integer"
+                          },
+                          "maxMs": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1220,6 +1297,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Token compartido interno de al menos 32 caracteres; nunca entregarlo al huésped."
+      },
+      "serviceAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token interno de servicio; bloqueado desde Gateway."
       }
     },
     "schemas": {

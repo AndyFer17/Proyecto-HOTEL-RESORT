@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - Reservas",
-    "version": "1.0.0",
-    "description": "Servicio implementado con saga durable y recuperacion por worker. Politica academica: registrar cargo al confirmar y cobrar al final; crear una reserva nunca ejecuta un pago. Los importes proceden de Habitaciones. APIs propias requieren JWT HUESPED RS256; APIs internas identidad de servicio."
+    "version": "2.0.0",
+    "description": "Servicio implementado con saga durable y recuperacion por worker. Politica academica: registrar cargo al confirmar y cobrar al final; crear una reserva nunca ejecuta un pago. Los importes proceden de Habitaciones. APIs propias requieren JWT HUESPED RS256; APIs internas identidad de servicio. Los turnos sin atender se cancelan por HTTP antes de terminar la cancelación de estadía; al modificar fechas se cancelan después de ajustar el inventario y cargo. Consumos registrados y cuentas pagadas rechazan cambios automáticos."
   },
   "servers": [
     {
@@ -172,6 +172,52 @@
                 }
               }
             }
+          }
+        }
+      },
+      "get": {
+        "summary": "HUESPED: listar estadías propias",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reservas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Reserva"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
           }
         }
       }
@@ -831,6 +877,131 @@
           }
         }
       }
+    },
+    "/api/v1/interno/metricas": {
+      "get": {
+        "summary": "Métricas agregadas del proceso; sin cuerpos ni identidades",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servicio": {
+                      "type": "string"
+                    },
+                    "uptimeSegundos": {
+                      "type": "integer"
+                    },
+                    "memoriaRssBytes": {
+                      "type": "integer"
+                    },
+                    "rutas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ruta": {
+                            "type": "string"
+                          },
+                          "metodo": {
+                            "type": "string"
+                          },
+                          "estado": {
+                            "type": "integer"
+                          },
+                          "peticiones": {
+                            "type": "integer"
+                          },
+                          "totalMs": {
+                            "type": "integer"
+                          },
+                          "maxMs": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
+    },
+    "/api/v1/reservas/personal/estadias": {
+      "get": {
+        "summary": "RECEPCION o ADMIN: últimas 100 estadías",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reservas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Reserva"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -843,7 +1014,7 @@
       "serviceAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "Token compartido de servicio de al menos 32 caracteres, separado del JWT de huesped."
+        "description": "Token interno de servicio; bloqueado desde Gateway."
       }
     },
     "schemas": {

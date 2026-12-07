@@ -1,67 +1,69 @@
 # Manual final de instalación y defensa
 
-## Requisitos
+## Ejecutar
 
-Node.js 24, pnpm 11.25 y Docker Desktop con motor Linux.
+Node.js 24, pnpm 11.25.0 y Docker Desktop/Compose con `up --wait`.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm setup:dev
 docker compose config --quiet
-docker compose up --build --wait --wait-timeout 240
+docker compose up --build --wait --wait-timeout 180
+pnpm personal:demo
+pnpm postman:prepare
 pnpm smoke:final
 ```
 
-setup:dev agrega las dos configuraciones nuevas sin reemplazar secretos existentes. En una copia nueva genera todo. No usar --force para reparar volúmenes anteriores. Las migraciones verifican SHA-256 y no reescriben las publicadas.
+Abre http://127.0.0.1:8080. El portal permite registrar un huésped, reservar habitación, gestionar turnos, consultar la cuenta y simular el pago. Para personal, utiliza las credenciales privadas generadas en `.local/personal-demo.json`. No se incluyen en el código distribuido. `setup:dev` agrega la configuración que falta y conserva las contraseñas de los volúmenes existentes. No uses `--force` ni elimines volúmenes para actualizar.
 
-## Postman
+## Probar en Postman
 
-Importar postman/Resort-Entregable-4.postman_collection.json. Contiene 30 peticiones y variables de colección. Ejecutar desde 01 en orden. Runner: Functional, Local, una iteración. No reiniciar 01 en medio del flujo. Los scripts generan correo, fechas y claves y guardan identificadores y saldo. Si se usa Send manual y un turno devuelve PENDIENTE, consultar su GET hasta CONFIRMADA antes de pagar.
+Importa `postman/Resort-Entregable-4.postman_collection.json` y `.local/Hotel-Resort-Local.postman_environment.json`. Selecciona ese entorno privado y ejecuta las 40 peticiones en orden (Runner, Functional, Local, una iteración). La petición 01 genera datos y claves nuevas; no la reinicies en medio de un flujo. El entorno contiene contraseñas locales y no debe exportarse para compartir.
 
-## Ver los datos
+La secuencia primero confirma habitación y tres turnos sin cargo. Después inicia sesión de personal para registrar el consumo de menú, masaje y kayak, comprueba la cuenta con cuatro cargos, simula rechazo/aprobación y consulta el aviso. Incluye prohibición de registrar consumos como huésped y monitoreo ADMIN. Si una mutación responde 202, conserva la misma clave y consulta el recurso hasta que termine; no asumas éxito por haber recibido la solicitud.
 
-En Docker, entrar al contenedor *-db y usar Exec:
+## Guion de exposición
 
-```sh
-psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
-```
+1. Presenta los seis dominios y sus seis bases. El portal es cliente; Nginx enruta y oculta rutas internas.
+2. Registra e inicia sesión de huésped: Clientes firma RS256, los otros servicios validan con clave pública.
+3. Consulta habitaciones y reserva: el precio viene de Habitaciones y el huésped del JWT. Muestra reserva confirmada con cargo pendiente, sin anticipo.
+4. Reserva mesa/masaje/kayak: confirma cupo, aún sin cargo. La cuenta conserva únicamente alojamiento.
+5. Inicia sesión de RESTAURANTE y registra productos/cantidades; como SPA, registra atención. El backend calcula y registra cargos únicos.
+6. Vuelve al huésped y muestra su cuenta. Repite una operación con su clave: conserva identificador y cargo único.
+7. Simula pago rechazado, verifica saldo, luego aprobado y saldo cero. Explica que no se mueve dinero ni se envía correo real.
+8. En otra estadía sin consumos atendidos, cancela y comprueba que sus turnos también quedan CANCELADA. Una cuenta pagada o con consumos registrados rechaza cambios automáticos.
+9. Como ADMIN muestra personal y monitoreo. Una baja invalida la autorización del empleado aunque su JWT no haya vencido.
+10. Explica 202, fases durables, guard financiero y recuperación. Presenta la medición local con sus límites.
 
-Ejemplos SQL sin contraseñas ni hashes:
+## Archivos para explicar código
+
+| Archivo                                                  | Explicación                                                                      |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `services/clientes/src/security/tokens.js`               | Firma y validación RS256; datos mínimos del JWT.                                 |
+| `services/shared/security.js`                            | Autenticación, roles y consulta de vigencia del personal.                        |
+| `services/clientes/src/personal.js`                      | Alta/baja, versión de autorización, auditoría y monitoreo ADMIN.                 |
+| `services/habitaciones/src/repositories/habitaciones.js` | Inventario y bloqueos transaccionales, con restricción SQL contra solapamientos. |
+| `services/reservas/src/saga.js`                          | Coordinación HTTP, fases, cancelación de turnos, compensación y recuperación.    |
+| `services/shared/additional.js`                          | Turno sin cargo, registro de consumo, menú, cupos y worker durable por dominio.  |
+| `services/pagos-notificaciones/src/repository.js`        | Cuenta, dinero exacto, idempotencia y locks compartidos.                         |
+| `services/shared/metrics.js`                             | Métricas agregadas sin datos sensibles.                                          |
+| `web/app.js`                                             | Formularios, vistas por rol y reintento conservando clave; JWT en memoria.       |
+| `infra/nginx.conf`                                       | Rutas públicas, bloqueo interno, tipos MIME y CSP.                               |
+
+## Ver bases y conservar datos
+
+En Docker Desktop abre **Containers → serviciosintegrados → clientes-db**, seleccionando el nombre del contenedor, no el enlace de la imagen. En la pestaña Exec puedes usar `psql -U clientes_owner -d clientes`; `\dt clientes.*` muestra tablas. Para consultar huéspedes sin secretos:
 
 ```sql
-SELECT id, fecha, hora, personas, total, estado FROM restaurante.reservas ORDER BY creada_en DESC LIMIT 10;
-SELECT id, fecha, hora, personas, total, estado FROM spa.reservas ORDER BY creada_en DESC LIMIT 10;
-SELECT origen, concepto, monto, estado FROM pagos.cargos ORDER BY creado_en DESC LIMIT 10;
+SELECT cliente_id, nombre, email, rol, activo FROM clientes.huespedes;
 ```
 
-Cada consulta se ejecuta en la base propietaria, no entre esquemas de otras bases. PostgreSQL 17 usa puertos 5433 a 5438; las API usan 3001 a 3006. No publicar .env ni JWT.
-
-## Calidad
+Cada contenedor utiliza su propio usuario/base/esquema (`habitaciones_owner/habitaciones`, `reservas_owner/reservas`, `pagos_owner/pagos`, `restaurante_owner/restaurante`, `spa_owner/spa`). Los puertos locales son 5433–5438. Las contraseñas para pgAdmin provienen exclusivamente del `.env` local. No compartas hashes ni credenciales en capturas.
 
 ```sh
-pnpm check
-pnpm audit --prod --audit-level=high
-pnpm smoke
-pnpm smoke:final
-```
-
-La suite usa PGlite cuando no se configuran TEST_*_DATABASE_URL. CI configura seis PostgreSQL 17 y ejecuta también Compose y ambos smoke. Las bases de prueba siempre deben ser descartables.
-
-## Detención y conservación
-
-```sh
+docker compose ps
+docker compose logs --tail=50 reservas restaurante spa pagos
 docker compose stop
-docker compose start
 ```
 
-También puede usarse docker compose down, que conserva los volúmenes. No ejecutar down -v si se quieren mantener datos. El inicio de sesión se repite al vencer el JWT (15 minutos).
-
-## Preguntas de defensa
-
-- Son seis servicios por dominio, contrato y base propios. Compartir utilidades técnicas evita duplicación de código y no comparte datos.
-- Los bloqueos protegen cupos en transacción y la idempotencia protege reintentos.
-- Un timeout no prueba que la dependencia no aplicó el efecto: se reintenta con identidad estable.
-- 202 significa operación pendiente, 201 turno/cargo confirmado y 409 conflicto controlado.
-- El cargo no es un pago. Se cobra por separado al finalizar y mediante simulador.
-- Más réplicas exigirían revisar workers, límites compartidos, observabilidad y carga antes de afirmar escalabilidad medida.
-- TLS externo, proveedores reales y operación comercial forman parte del trabajo futuro, no de capacidades simuladas como terminadas.
+`stop` y `down` conservan volúmenes. El comando de evidencia detiene/reinicia temporalmente dos APIs, sin borrar bases. Los detalles y resultados están en [operación y portal](operacion-y-portal.md) y [evidencia](evidencia-entregable-4.md).

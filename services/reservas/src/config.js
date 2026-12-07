@@ -24,6 +24,8 @@ const schema = z.object({
     .refine((v) => /^postgres(ql)?:/.test(v)),
   HABITACIONES_URL: serviceUrl,
   PAGOS_URL: serviceUrl,
+  RESTAURANTE_URL: serviceUrl.optional(),
+  SPA_URL: serviceUrl.optional(),
   CLIENTES_URL: serviceUrl,
   SERVICE_TOKEN: z.string().min(32),
   JWT_PUBLIC_KEY_BASE64: z.string().min(100),

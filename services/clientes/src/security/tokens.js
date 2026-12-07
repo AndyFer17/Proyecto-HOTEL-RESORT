@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { importPKCS8, importSPKI, exportJWK, SignJWT, jwtVerify } from 'jose';
 import { z } from 'zod';
+import { roles } from '../../../shared/security.js';
 
 export async function createTokens(config) {
   const privateKey = await importPKCS8(
@@ -25,7 +26,10 @@ export async function createTokens(config) {
   return {
     jwks,
     async issue(client) {
-      return new SignJWT({ rol: client.rol })
+      return new SignJWT({
+        rol: client.rol,
+        versionAuth: client.versionAuth ?? 1,
+      })
         .setProtectedHeader({ alg: 'RS256', typ: 'JWT', kid })
         .setSubject(client.clienteId)
         .setIssuer(config.JWT_ISSUER)
@@ -44,7 +48,7 @@ export async function createTokens(config) {
       });
       if (
         protectedHeader.typ !== 'JWT' ||
-        payload.rol !== 'HUESPED' ||
+        !roles.includes(payload.rol) ||
         !z.string().uuid().safeParse(payload.sub).success
       )
         throw new Error('Identidad inválida');

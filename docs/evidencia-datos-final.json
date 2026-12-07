@@ -81,5 +81,6 @@
       ]
     }
   ],
-  "persistenciaTrasReinicio": true
+  "persistenciaTrasReinicio": true,
+  "alcanceHistorico": "Primera integración de seis servicios, PR 3. La política actual y las mediciones operativas están en evidencia-operacion.json."
 }

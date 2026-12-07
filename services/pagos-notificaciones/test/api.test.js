@@ -180,7 +180,7 @@ test('JWT con firma o rol incorrectos no autentica al huesped', async () => {
   assert.equal(
     (
       await request(`/api/v1/cuentas/${id}`, {
-        token: await sign(OWNER, { rol: 'ADMIN' }),
+        token: await sign(OWNER, { rol: 'SUPERUSUARIO' }),
       })
     ).status,
     401,

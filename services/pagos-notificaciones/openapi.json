@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - Pagos y Notificaciones",
-    "version": "1.0.0",
+    "version": "2.0.0",
     "description": "Servicio academico funcional de cuenta, cargos, pagos simulados y cola de avisos. Propiedad de datos independiente, JWT de huesped e identidad Bearer de servicio. No procesa dinero ni mensajes reales; requiere ALLOW_SIMULATED_PROVIDERS=true y rechaza NODE_ENV=production. Entregable 4: cargos RESTAURANTE y SPA_ACTIVIDADES integrados. El alta revalida estado bajo lock de cuenta. Una cuenta con consumos adicionales activos rechaza modificaciones/cancelaciones de estadia con CONSUMOS_COMPROMETIDOS (409)."
   },
   "servers": [
@@ -1230,6 +1230,70 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "Verifica propiedad del guard financiero",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "operacionId": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "reservaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "operacionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     },
     "/api/v1/interno/notificaciones": {
@@ -1552,6 +1616,83 @@
           }
         }
       }
+    },
+    "/api/v1/interno/metricas": {
+      "get": {
+        "summary": "Métricas agregadas del proceso; sin cuerpos ni identidades",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servicio": {
+                      "type": "string"
+                    },
+                    "uptimeSegundos": {
+                      "type": "integer"
+                    },
+                    "memoriaRssBytes": {
+                      "type": "integer"
+                    },
+                    "rutas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ruta": {
+                            "type": "string"
+                          },
+                          "metodo": {
+                            "type": "string"
+                          },
+                          "estado": {
+                            "type": "integer"
+                          },
+                          "peticiones": {
+                            "type": "integer"
+                          },
+                          "totalMs": {
+                            "type": "integer"
+                          },
+                          "maxMs": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1661,6 +1802,10 @@
             "type": "string",
             "enum": ["PEN"],
             "default": "PEN"
+          },
+          "operacionId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": ["reservaId", "origen", "origenId", "concepto", "monto"]
@@ -1880,6 +2025,10 @@
           "operacionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "permitirConsumos": {
+            "type": "boolean",
+            "description": "Solo coordinadores de turnos usan true; las operaciones de estadía conservan false."
           }
         },
         "required": ["operacionId"]
@@ -1929,7 +2078,7 @@
       "serviceAuth": {
         "type": "http",
         "scheme": "bearer",
-        "description": "SERVICE_TOKEN aleatorio de al menos 32 caracteres, distinto del JWT de usuario, solo en red interna."
+        "description": "Token interno de servicio; bloqueado desde Gateway."
       }
     }
   }

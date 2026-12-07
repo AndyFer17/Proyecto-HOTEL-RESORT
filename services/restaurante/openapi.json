@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - restaurante",
-    "version": "1.0.0",
-    "description": "Entregable 4. Turno de una hora y consumo del paquete, cargo por persona determinado por catalogo. Cada servicio posee su base. Reintento durable con misma clave/cuerpo, lease y worker. Las fechas deben pertenecer a una estadia confirmada propia. Consumos comprometidos no admiten anulacion automatica. Pagos y avisos simulados."
+    "version": "2.0.0",
+    "description": "Turnos sin cargo al reservar. Personal RESTAURANTE/SPA o ADMIN registra consumo/atención; cargo recuperable e idempotente. Cada dominio tiene su base. No hay devoluciones automáticas."
   },
   "servers": [
     {
@@ -167,7 +167,7 @@
     },
     "/api/v1/restaurante/reservas": {
       "post": {
-        "summary": "Reservar turno propio y registrar consumo en cuenta",
+        "summary": "Reservar turno propio: 201 confirmado sin cargo, 202 si falta coordinación",
         "security": [
           {
             "bearerAuth": []
@@ -337,6 +337,52 @@
             }
           }
         }
+      },
+      "get": {
+        "summary": "HUESPED: últimos 100 turnos propios",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reservas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Turno"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
       }
     },
     "/api/v1/restaurante/reservas/{id}": {
@@ -470,6 +516,465 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "HUESPED: cancelar turno propio sin atender",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turno"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/interno/metricas": {
+      "get": {
+        "summary": "Métricas agregadas del proceso; sin cuerpos ni identidades",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "servicio": {
+                      "type": "string"
+                    },
+                    "uptimeSegundos": {
+                      "type": "integer"
+                    },
+                    "memoriaRssBytes": {
+                      "type": "integer"
+                    },
+                    "rutas": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ruta": {
+                            "type": "string"
+                          },
+                          "metodo": {
+                            "type": "string"
+                          },
+                          "estado": {
+                            "type": "integer"
+                          },
+                          "peticiones": {
+                            "type": "integer"
+                          },
+                          "totalMs": {
+                            "type": "integer"
+                          },
+                          "maxMs": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
+    },
+    "/api/v1/restaurante/personal/reservas": {
+      "get": {
+        "summary": "Personal del dominio o ADMIN: turnos por fecha",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reservas": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Turno"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "fecha",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/restaurante/personal/reservas/{id}/consumo": {
+      "post": {
+        "summary": "Personal del dominio o ADMIN: registrar consumo / atención académica",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turno"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["items"],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["productoId", "cantidad"],
+                      "properties": {
+                        "productoId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "cantidad": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 50
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/restaurante/personal/reservas/{id}": {
+      "delete": {
+        "summary": "Personal del dominio o ADMIN: cancelar turno sin atender",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Turno"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/restaurante/menu": {
+      "get": {
+        "summary": "Consultar productos y precios del menú",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "productos": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "productoId": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "nombre": {
+                            "type": "string"
+                          },
+                          "precio": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "moneda": {
+                      "type": "string",
+                      "enum": ["PEN"]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Operación persistida; recuperación pendiente"
+          },
+          "400": {
+            "description": "Datos inválidos"
+          },
+          "401": {
+            "description": "JWT ausente o inválido"
+          },
+          "403": {
+            "description": "Rol, propiedad o personal no autorizado"
+          },
+          "409": {
+            "description": "Idempotencia, operación activa, consumo registrado o cuenta pagada"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        }
+      }
+    },
+    "/api/v1/interno/restaurante/estadias/{id}/cancelacion": {
+      "put": {
+        "summary": "Cancelar turnos sin atender de una estadía bajo su guard financiero",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Turnos sin atender cancelados; repetición sin nuevos efectos"
+          },
+          "409": {
+            "description": "Consumo registrado o guard incorrecto"
+          },
+          "503": {
+            "description": "Dependencia no disponible"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["operacionId"],
+                "properties": {
+                  "operacionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -479,6 +984,11 @@
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "JWT RS256"
+      },
+      "serviceAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token interno de servicio; bloqueado desde Gateway."
       }
     },
     "schemas": {
@@ -534,7 +1044,13 @@
           },
           "estado": {
             "type": "string",
-            "enum": ["PENDIENTE", "CONFIRMADA", "FALLIDA"]
+            "enum": [
+              "PENDIENTE",
+              "CONFIRMADA",
+              "CONSUMIDA",
+              "CANCELADA",
+              "FALLIDA"
+            ]
           },
           "cargoId": {
             "type": "string",
@@ -543,6 +1059,22 @@
           },
           "codigo": {
             "type": "string"
+          },
+          "totalEstimado": {
+            "type": "string",
+            "pattern": "^\\d{1,10}\\.\\d{2}$"
+          },
+          "detalleConsumo": {
+            "type": "object",
+            "nullable": true
+          },
+          "operacionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operacionEstado": {
+            "type": "string",
+            "enum": ["PENDIENTE", "COMPLETA", "FALLIDA"]
           }
         }
       },

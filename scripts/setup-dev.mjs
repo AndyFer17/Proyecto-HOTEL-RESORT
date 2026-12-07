@@ -91,6 +91,7 @@ for (const [name, prefix, port, api] of [
     [prefix + '_OWNER_PASSWORD']: owner,
     [prefix + '_APP_PASSWORD']: app,
     [prefix + '_PORT']: String(api),
+    [prefix + '_URL']: 'http://127.0.0.1:' + api,
     [prefix + '_MIGRATION_DATABASE_URL']:
       'postgresql://' +
       name +
