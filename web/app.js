@@ -658,7 +658,10 @@ function table(head, rows) {
 async function extras() {
   await loadStays();
   const active = stays.filter(
-      (x) => x.estado === 'CONFIRMADA' && x.estadoCuenta === 'ABIERTA',
+      (x) =>
+        x.estado === 'CONFIRMADA' &&
+        x.estadoCuenta === 'ABIERTA' &&
+        x.hasta > today(),
     ),
     grid = element('div', { class: 'grid' });
   for (const service of ['restaurante', 'spa-actividades']) {
@@ -696,9 +699,7 @@ async function extras() {
             select(
               'Hora',
               'hora',
-              [...new Set(catalog.servicios.flatMap((i) => i.horarios))]
-                .sort()
-                .map((h) => [h, h]),
+              catalog.servicios[0].horarios.map((h) => [h, h]),
             ),
             field('Personas', 'personas', 'number', '1'),
           ],
@@ -736,6 +737,36 @@ async function extras() {
         ),
         times,
       );
+      const bookingForm = card.querySelector('form');
+      function syncOptions() {
+        const fields = bookingForm.elements;
+        const item = catalog.servicios.find(
+          (i) => i.servicioId === fields.servicioId.value,
+        );
+        const stay = active.find((r) => r.reservaId === fields.reservaId.value);
+        const previous = fields.hora.value;
+        fields.hora.replaceChildren(
+          ...item.horarios.map((h) => element('option', { value: h }, h)),
+        );
+        if (item.horarios.includes(previous)) fields.hora.value = previous;
+        fields.personas.max = Math.min(12, item.capacidad);
+        fields.fecha.min = stay.desde > today() ? stay.desde : today();
+        fields.fecha.max = new Date(Date.parse(stay.hasta) - 86400000)
+          .toISOString()
+          .slice(0, 10);
+        if (
+          fields.fecha.value < fields.fecha.min ||
+          fields.fecha.value > fields.fecha.max
+        )
+          fields.fecha.value = fields.fecha.min;
+        times.replaceChildren();
+      }
+      bookingForm.elements.servicioId.addEventListener('change', syncOptions);
+      bookingForm.elements.reservaId.addEventListener('change', syncOptions);
+      bookingForm.elements.fecha.addEventListener('change', () =>
+        times.replaceChildren(),
+      );
+      syncOptions();
     } else
       card.append(
         element(

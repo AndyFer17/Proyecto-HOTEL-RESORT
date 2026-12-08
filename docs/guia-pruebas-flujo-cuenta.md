@@ -238,7 +238,7 @@ Si pierdes la respuesta de una mutación, repite la misma solicitud con su misma
 
 ## 6. Evidencia y lista final de comprobación
 
-La revisión del cierre aprobó 125 pruebas automatizadas, con cero fallidas y cero omitidas; también ESLint, formato y los seis OpenAPI. La auditoría de dependencias de producción no encontró vulnerabilidades conocidas. La colección definió 51 peticiones y ejecutó 52 solicitudes por una espera repetida, con 96 aserciones y cero fallos. Estas cifras corresponden a esa ejecución; una nueva corrida puede repetir más consultas de espera.
+La revisión del cierre aprobó 126 pruebas automatizadas, con cero fallidas y cero omitidas; también ESLint, formato y los seis OpenAPI. La auditoría de dependencias de producción no encontró vulnerabilidades conocidas. La colección definió 51 peticiones y ejecutó 52 solicitudes por una espera repetida, con 96 aserciones y cero fallos. Estas cifras corresponden a esa ejecución; una nueva corrida puede repetir más consultas de espera.
 
 Los archivos de evidencia son `docs/evidencia-cierre-postman.json` y `docs/evidencia-operacion.json`. Contienen resultados sanitizados, sin contraseñas ni JWT. Las suites y la colección prueban escenarios concretos; no demuestran ausencia total de defectos ni capacidad comercial.
 

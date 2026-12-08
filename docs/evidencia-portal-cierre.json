@@ -1,0 +1,45 @@
+{
+  "fecha": "2026-12-07",
+  "ambiente": "Portal HTTP local en navegador integrado, seis APIs y PostgreSQL en Docker",
+  "tipo": "Revisión visual y funcional de un huésped ficticio; escenario de turno cancelado",
+  "resultados": [
+    {
+      "caso": "Inicio de sesión y reserva de habitación desde el portal",
+      "resultado": "APROBADO",
+      "alojamiento": "560.00",
+      "estadoEstadia": "CONFIRMADA"
+    },
+    {
+      "caso": "Turno confirmado se muestra como estimación separada",
+      "resultado": "APROBADO",
+      "estimacionNoCobrada": "85.00",
+      "saldo": "560.00"
+    },
+    {
+      "caso": "Cuenta con turno pendiente no muestra acción de pago",
+      "resultado": "APROBADO"
+    },
+    {
+      "caso": "Cancelar turno sin atención habilita pago y conserva saldo",
+      "resultado": "APROBADO",
+      "saldo": "560.00"
+    },
+    {
+      "caso": "Pago simulado rechazado conserva deuda",
+      "resultado": "APROBADO",
+      "saldo": "560.00"
+    },
+    {
+      "caso": "Pago simulado aprobado cierra cuenta",
+      "resultado": "APROBADO",
+      "pagado": "560.00",
+      "saldo": "0.00",
+      "estadoCuenta": "PAGADA"
+    },
+    {
+      "caso": "Cuenta pagada conserva confirmación de alojamiento y oculta nuevas reservas de turnos",
+      "resultado": "APROBADO"
+    }
+  ],
+  "limites": "No mueve dinero. La atención por personal se verificó mediante suites, Postman y smoke con las seis APIs; esta revisión visual cubre el recorrido del huésped con cancelación de un turno, no todos los navegadores ni todos los roles."
+}

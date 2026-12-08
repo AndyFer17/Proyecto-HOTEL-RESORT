@@ -400,3 +400,66 @@ test('portal: cuenta pagada oculta cambios de estadía y presenta el cierre fina
     ),
   );
 });
+
+test('portal: horarios y capacidad corresponden a la experiencia y la fecha respeta la estadía', async (t) => {
+  const kayak = '33333333-3333-4333-8333-333333333302',
+    massage = '33333333-3333-4333-8333-333333333301';
+  const { win, login, click } = ui(t, 'HUESPED', (r) => {
+    if (r.path.endsWith('/catalogo'))
+      return {
+        data: {
+          servicios: r.path.includes('spa-actividades')
+            ? [
+                {
+                  servicioId: kayak,
+                  nombre: 'Kayak',
+                  precio: '75.00',
+                  capacidad: 8,
+                  horarios: ['10:00', '14:00'],
+                },
+                {
+                  servicioId: massage,
+                  nombre: 'Masaje',
+                  precio: '120.00',
+                  capacidad: 4,
+                  horarios: ['10:00', '12:00', '14:00', '16:00'],
+                },
+              ]
+            : [
+                {
+                  servicioId: '22222222-2222-4222-8222-222222222201',
+                  nombre: 'Mesa',
+                  precio: '85.00',
+                  capacidad: 20,
+                  horarios: ['12:00', '14:00', '19:00'],
+                },
+              ],
+        },
+      };
+    if (
+      r.path === '/api/v1/restaurante/reservas' ||
+      r.path === '/api/v1/spa-actividades/reservas'
+    )
+      return { data: { reservas: [] } };
+  });
+  await login();
+  click('Restaurante y bienestar');
+  await settled(
+    () => win.document.querySelectorAll('select[name=servicioId]').length === 2,
+  );
+  const forms = win.document.querySelectorAll('form'),
+    f = forms[1];
+  assert.deepEqual(
+    [...f.elements.hora.options].map((o) => o.value),
+    ['10:00', '14:00'],
+  );
+  f.elements.servicioId.value = massage;
+  f.elements.servicioId.dispatchEvent(new win.Event('change'));
+  assert.deepEqual(
+    [...f.elements.hora.options].map((o) => o.value),
+    ['10:00', '12:00', '14:00', '16:00'],
+  );
+  assert.equal(f.elements.personas.max, '4');
+  assert.equal(f.elements.fecha.min, stay.desde);
+  assert.equal(f.elements.fecha.max, '2027-01-21');
+});
