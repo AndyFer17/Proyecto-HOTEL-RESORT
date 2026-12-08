@@ -254,9 +254,44 @@ report.resultados.push({
   cargo: '97.00',
   cargosRestaurante: 1,
 });
+const paymentKey = randomUUID();
+if (process.argv.includes('--recovery')) {
+  const before = account.body.saldo;
+  try {
+    docker('stop', 'spa');
+    const blocked = await request('/api/v1/pagos', {
+      method: 'POST',
+      key: paymentKey,
+      body: {
+        reservaId: second.reservaId,
+        monto: before,
+        metodo: 'SIMULADO',
+        tokenPago: 'tok_aprobado',
+      },
+    });
+    assert.equal(
+      blocked.status,
+      503,
+      'El cierre falla de forma cerrada si Spa no se puede verificar.',
+    );
+  } finally {
+    docker('start', 'spa');
+  }
+  await settled('/api/v1/spa-actividades/catalogo', (r) => r.status === 200);
+  account = await request('/api/v1/cuentas/' + second.reservaId);
+  assert.equal(account.body.saldo, before);
+  assert.equal(account.body.pagado, '0.00');
+  assert.equal(account.body.cierre.puedePagar, true);
+  report.resultados.push({
+    caso: 'Spa detenido impide cerrar cuenta sin cobrar; recuperación conserva saldo',
+    resultado: 'APROBADO',
+    httpInicial: 503,
+    saldoConservado: true,
+  });
+}
 const payment = await request('/api/v1/pagos', {
   method: 'POST',
-  key: randomUUID(),
+  key: paymentKey,
   body: {
     reservaId: second.reservaId,
     monto: account.body.saldo,

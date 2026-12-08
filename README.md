@@ -18,9 +18,11 @@ Los pagos y avisos son simulados, requieren `ALLOW_SIMULATED_PROVIDERS=true` y P
 
 ## Entregable 4 — Semana 18
 
-La entrega final incorpora Restaurante (API 3005, PostgreSQL 5437) y Spa/Actividades (API 3006, PostgreSQL 5438). Ejecuta `pnpm smoke:final` o importa [la colección final de 40 peticiones](postman/Resort-Entregable-4.postman_collection.json). El recorrido incluye habitación, turnos sin cargo, consumo de menú y atención de masaje/kayak registrados por personal, cuenta consolidada, pago y aviso simulados.
+La entrega final incorpora Restaurante (API 3005, PostgreSQL 5437) y Spa/Actividades (API 3006, PostgreSQL 5438). Ejecuta `pnpm smoke:final` o importa [la colección final de 51 peticiones](postman/Resort-Entregable-4.postman_collection.json). El recorrido incluye habitación, turnos sin cargo, bloqueo del pago anticipado, consumos registrados por personal, cancelación de un turno sin usar, cuenta consolidada, pago y aviso simulados. [Guía para comprobarlo primero en Postman y luego en el portal](docs/guia-pruebas-flujo-cuenta.md).
 
 Reservar mesa o turno retiene cupo sin generar cargo. El personal de Restaurante registra productos y cantidades con precios del servidor; Spa registra la atención al precio reservado. Cancelar una estadía cancela sus turnos sin atender; modificar fechas también cancela esos turnos una vez ajustado el alojamiento. Los consumos ya registrados y las cuentas pagadas protegen cambios con 409. [Políticas, roles, portal y métricas](docs/operacion-y-portal.md).
+
+El pago final exige que todos los turnos estén atendidos o cancelados. La cuenta devuelve `cierre.puedePagar` y los turnos por resolver; un intento anticipado responde `409 TURNOS_PENDIENTES` sin crear un pago. La verificación se hace en Pagos bajo lock, por HTTP a cada dominio, y una dependencia caída impide cerrar. El portal separa estimaciones de cargos reales y deja de ofrecer nuevos turnos para cuentas pagadas. Los turnos sin atender de cuentas antiguas pagadas pueden liberarse sin tocar cargos ni pagos. [Decisión del cierre](docs/decisiones.md#adr-012--resolver-atenciones-antes-del-pago-final).
 
 - [Informe final Word, Entregables 1 a 4](docs/entregables/Informe_Final_SOA_Hotel_Resort.docx).
 - [Arquitectura final y contratos](docs/entregable-4.md).

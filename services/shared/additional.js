@@ -102,7 +102,7 @@ export function createAdditionalApp({
       );
     return row;
   }
-  async function checkStay(input, user, traceId) {
+  async function checkStay(input, user, traceId, allowPast = false) {
     const { body: r } = await call(
       config.RESERVAS_URL,
       `/api/v1/interno/reservas/${input.reservaId}/titular`,
@@ -134,7 +134,7 @@ export function createAdditionalApp({
     if (
       input.fecha < r.desde ||
       input.fecha >= r.hasta ||
-      input.fecha < new Date().toISOString().slice(0, 10)
+      (!allowPast && input.fecha < new Date().toISOString().slice(0, 10))
     )
       throw new AppError(
         422,
@@ -258,7 +258,13 @@ export function createAdditionalApp({
               `/api/v1/interno/cuentas/${row.reserva_id}/operacion`,
               {
                 method: 'PUT',
-                body: { operacionId: op.id, permitirConsumos: true },
+                body: {
+                  operacionId: op.id,
+                  permitirConsumos: true,
+                  ...(op.accion === 'CANCELAR' && op.entrada.soloLiberarTurno
+                    ? { soloLiberarTurno: true }
+                    : {}),
+                },
               },
             );
             op = await advance(op, 'VALIDAR');
@@ -274,6 +280,7 @@ export function createAdditionalApp({
               { reservaId: row.reserva_id, fecha: row.fecha },
               row.huesped_id,
               op.trace_id,
+              op.accion !== 'RESERVAR',
             );
             if (op.accion !== 'RESERVAR' && row.estado !== 'CONFIRMADA')
               throw new AppError(
@@ -437,6 +444,67 @@ export function createAdditionalApp({
     }
     res.json({ servicio: service, estado: 'OK' });
   });
+  // Consulta exclusivamente local: Pagos la invoca mientras posee el lock de cuenta.
+  // No llamar de vuelta a Pagos aquí, para evitar un interbloqueo entre servicios.
+  app.get(
+    `/api/v1/interno/${service}/estadias/:id/cierre`,
+    internal,
+    async (req, res) => {
+      const id = parse(uuid, req.params.id);
+      const rows = (
+        await db.query(
+          `SELECT r.*,r.total::text,count(*) OVER()::int AS cantidad_pendientes
+       FROM ${s}.reservas r WHERE r.reserva_id=$1 AND
+       (r.estado IN ('PENDIENTE','CONFIRMADA') OR EXISTS
+         (SELECT 1 FROM ${s}.operaciones o WHERE o.turno_id=r.id AND o.estado='PENDIENTE'))
+       ORDER BY r.fecha,r.hora,r.id LIMIT 100`,
+          [id],
+        )
+      ).rows;
+      res.json({
+        reservaId: id,
+        servicio: service,
+        cantidadPendientes: rows[0]?.cantidad_pendientes ?? 0,
+        turnos: rows.map((r) => ({
+          servicioReservaId: r.id,
+          fecha: r.fecha,
+          hora: r.hora,
+          estado: r.estado,
+          personas: r.personas,
+          totalEstimado: r.total,
+        })),
+      });
+    },
+  );
+  async function staffRows(rows, traceId) {
+    const ids = [...new Set(rows.map((r) => r.reserva_id))];
+    const states = new Map();
+    for (let i = 0; i < ids.length; i += 8)
+      await Promise.all(
+        ids.slice(i, i + 8).map(async (id) => {
+          const { body } = await call(
+            config.PAGOS_URL,
+            `/api/v1/interno/cuentas/${id}/estado`,
+            { token: config.SERVICE_TOKEN, traceId },
+          );
+          if (
+            body?.reservaId !== id ||
+            !['ABIERTA', 'PAGADA'].includes(body?.estado) ||
+            typeof body.operacionEnCurso !== 'boolean'
+          )
+            throw new AppError(
+              503,
+              'CUENTA_NO_VERIFICADA',
+              'No se pudo comprobar el estado de la cuenta.',
+            );
+          states.set(id, body.estado);
+        }),
+      );
+    return rows.map((r) => ({
+      ...map(r),
+      estadoCuenta: states.get(r.reserva_id),
+    }));
+  }
   app.get(`${base}/catalogo`, async (req, res) =>
     res.json({
       servicios: (
@@ -506,12 +574,15 @@ export function createAdditionalApp({
   app.get(`${base}/personal/reservas`, ...staff, async (req, res) => {
     const q = parse(z.object({ fecha: date }).strict(), req.query);
     res.json({
-      reservas: (
-        await db.query(
-          `SELECT *,total::text FROM ${s}.reservas WHERE fecha=$1 ORDER BY hora,creada_en LIMIT 200`,
-          [q.fecha],
-        )
-      ).rows.map(map),
+      reservas: await staffRows(
+        (
+          await db.query(
+            `SELECT *,total::text FROM ${s}.reservas WHERE fecha=$1 ORDER BY hora,creada_en LIMIT 200`,
+            [q.fecha],
+          )
+        ).rows,
+        req.traceId,
+      ),
     });
   });
   app.post(`${base}/reservas`, auth, requireJson, async (req, res) => {
@@ -710,7 +781,9 @@ export function createAdditionalApp({
           'OPERACION_EN_CURSO',
           'Hay una operación en curso.',
         );
-      let data = {};
+      // El marcador se conserva en la operación para no cambiar el cuerpo de
+      // un paso idempotente publicado por una versión anterior.
+      let data = action === 'CANCELAR' ? { soloLiberarTurno: true } : {};
       if (action === 'CONSUMIR') {
         if (service === 'restaurante') {
           if (

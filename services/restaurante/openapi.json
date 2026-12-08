@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - restaurante",
-    "version": "2.0.0",
-    "description": "Turnos sin cargo al reservar. Personal RESTAURANTE/SPA o ADMIN registra consumo/atención; cargo recuperable e idempotente. Cada dominio tiene su base. No hay devoluciones automáticas."
+    "version": "2.1.0",
+    "description": "Turnos sin cargo al reservar. Personal RESTAURANTE/SPA o ADMIN registra consumo/atención; cargo recuperable e idempotente. Cada dominio tiene su base. No hay devoluciones automáticas. Cierre v2.1: un turno CONFIRMADA sin atención impide el pago final. Registrar consumo genera cargo y CONSUMIDA; cancelar sin atención libera el cupo. Se permite liberar un turno antiguo sin atención de cuenta pagada, sin alterar cargos ni pagos."
   },
   "servers": [
     {
@@ -573,7 +573,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "description": "Cancela solo un turno propio CONFIRMADA sin consumo. Admite liberar cupo en cuenta pagada sin cambiar importes, pagos ni estado de la estadía. La operación conserva guard durable y clave; una atención registrada no se cancela por esta ruta. Se admite cancelación tardía de un turno válido de la estadía."
       }
     },
     "/api/v1/interno/metricas": {
@@ -709,7 +710,8 @@
               "format": "date"
             }
           }
-        ]
+        ],
+        "description": "Listado por fecha con estadoCuenta consultado por HTTP en Pagos. No se ofrece consumo para cuenta pagada. Personal autorizado puede liberar un turno sin atender sin cambiar el pago. Si no se verifica el estado financiero, responde 503."
       }
     },
     "/api/v1/restaurante/personal/reservas/{id}/consumo": {
@@ -976,6 +978,71 @@
           }
         }
       }
+    },
+    "/api/v1/interno/restaurante/estadias/{id}/cierre": {
+      "get": {
+        "operationId": "restauranteResumenCierre",
+        "summary": "Consultar turnos por resolver sin llamadas remotas",
+        "description": "Consulta exclusivamente el esquema propio. Incluye PENDIENTE, CONFIRMADA y turnos con operación durable PENDIENTE. No incluye fallidos ni cancelados finalizados. cantidadPendientes es el total real; se listan hasta 100. Pagos la ejecuta bajo su lock: esta ruta nunca consulta a Pagos para evitar interbloqueos.",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumenCierre"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1075,6 +1142,11 @@
           "operacionEstado": {
             "type": "string",
             "enum": ["PENDIENTE", "COMPLETA", "FALLIDA"]
+          },
+          "estadoCuenta": {
+            "type": "string",
+            "enum": ["ABIERTA", "PAGADA"],
+            "description": "En listados del personal, comprobado por HTTP en Pagos."
           }
         }
       },
@@ -1167,6 +1239,75 @@
                   "minimum": 0
                 }
               }
+            }
+          }
+        }
+      },
+      "TurnoPendienteCierre": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "servicioReservaId",
+          "fecha",
+          "hora",
+          "estado",
+          "personas",
+          "totalEstimado"
+        ],
+        "properties": {
+          "servicioReservaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "PENDIENTE",
+              "CONFIRMADA",
+              "CONSUMIDA",
+              "CANCELADA",
+              "FALLIDA"
+            ]
+          },
+          "personas": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalEstimado": {
+            "type": "string",
+            "pattern": "^\\d{1,10}\\.\\d{2}$"
+          }
+        }
+      },
+      "ResumenCierre": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reservaId", "servicio", "cantidadPendientes", "turnos"],
+        "properties": {
+          "reservaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "servicio": {
+            "type": "string",
+            "enum": ["restaurante"]
+          },
+          "cantidadPendientes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "turnos": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "$ref": "#/components/schemas/TurnoPendienteCierre"
             }
           }
         }

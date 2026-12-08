@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort Bahía Azul Habitaciones",
-    "version": "2.0.0",
-    "description": "Inventario funcional con bloqueos transaccionales, exclusión de solapamientos, estado operativo e idempotencia persistente. Intervalos [desde,hasta), zona America/Lima y máximo 30 noches. Las rutas internas usan identidad de servicio, no JWT de huésped."
+    "version": "2.1.0",
+    "description": "Inventario funcional con bloqueos transaccionales, exclusión de solapamientos, estado operativo e idempotencia persistente. Intervalos [desde,hasta), zona America/Lima y máximo 30 noches. Las rutas internas usan identidad de servicio, no JWT de huésped. Cierre de cuenta v2.1: la habitación genera cargo de alojamiento al reservar; la cuenta se liquida después de resolver los turnos adicionales."
   },
   "servers": [
     {

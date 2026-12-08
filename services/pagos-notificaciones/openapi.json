@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - Pagos y Notificaciones",
-    "version": "2.0.0",
-    "description": "Servicio academico funcional de cuenta, cargos, pagos simulados y cola de avisos. Propiedad de datos independiente, JWT de huesped e identidad Bearer de servicio. No procesa dinero ni mensajes reales; requiere ALLOW_SIMULATED_PROVIDERS=true y rechaza NODE_ENV=production. Entregable 4: cargos RESTAURANTE y SPA_ACTIVIDADES integrados. El alta revalida estado bajo lock de cuenta. Una cuenta con consumos adicionales activos rechaza modificaciones/cancelaciones de estadia con CONSUMOS_COMPROMETIDOS (409)."
+    "version": "2.1.0",
+    "description": "Servicio academico funcional de cuenta, cargos, pagos simulados y cola de avisos. Propiedad de datos independiente, JWT de huesped e identidad Bearer de servicio. No procesa dinero ni mensajes reales; requiere ALLOW_SIMULATED_PROVIDERS=true y rechaza NODE_ENV=production. Entregable 4: cargos RESTAURANTE y SPA_ACTIVIDADES integrados. El alta revalida estado bajo lock de cuenta. Una cuenta con consumos adicionales activos rechaza modificaciones/cancelaciones de estadia con CONSUMOS_COMPROMETIDOS (409). Cierre v2.1: un pago nuevo verifica por HTTP los turnos de Restaurante y Spa bajo el mismo lock de cuenta. Rechaza TURNOS_PENDIENTES (409) o dependencia no verificable (503), sin crear un intento de pago ni reducir saldo. El replay de un pago persistido no depende de estas consultas."
   },
   "servers": [
     {
@@ -66,7 +66,7 @@
       "get": {
         "operationId": "consultarCuenta",
         "summary": "Consultar cuenta propia",
-        "description": "JWT RS256 y comprobacion de titular por API de Reservas. Totales calculados en el servidor con centavos enteros; incluye cargos anulados como historial.",
+        "description": "JWT RS256 y comprobacion de titular por API de Reservas. Totales calculados en el servidor con centavos enteros; incluye cargos anulados como historial. Incluye cierre, turnos por resolver (máximo 100 por dominio) y puedePagar; no suma estimaciones. La API de pago vuelve a validar bajo lock.",
         "security": [
           {
             "bearerAuth": []
@@ -221,7 +221,7 @@
       "post": {
         "operationId": "pagarCuenta",
         "summary": "Pagar saldo total con simulador academico",
-        "description": "Requiere reserva CONFIRMADA y cuenta sin operacion de modificacion/cancelacion. Monto exactamente igual al saldo. Retorna 201 tambien para el recurso RECHAZADO, sin descontar saldo. Un JWT valido permite repetir el resultado persistido del mismo huesped y cuerpo aunque Reservas no este disponible; un cuerpo distinto devuelve409. Sin resultado persistido se verifica titular por API. No se guarda tokenPago. Prohibido en NODE_ENV=production.",
+        "description": "Requiere reserva CONFIRMADA y cuenta sin operacion de modificacion/cancelacion. Monto exactamente igual al saldo. Retorna 201 tambien para el recurso RECHAZADO, sin descontar saldo. Un JWT valido permite repetir el resultado persistido del mismo huesped y cuerpo aunque Reservas no este disponible; un cuerpo distinto devuelve409. Sin resultado persistido se verifica titular por API. No se guarda tokenPago. Prohibido en NODE_ENV=production. Rechaza el pago anticipado con TURNOS_PENDIENTES y detalle de los turnos. No convierte turnos en consumos. Comprueba ambos dominios mientras conserva el lock que serializa pagos y guards; ninguna reserva nueva puede confirmarse después del pago. Un rechazo de cierre revierte la transacción sin vincular la clave.",
         "security": [
           {
             "bearerAuth": []
@@ -894,7 +894,7 @@
       "put": {
         "operationId": "bloquearCuenta",
         "summary": "Excluir pagos durante modificacion o cancelacion",
-        "description": "Bloqueo durable sin expiracion automatica. Rechaza cuenta pagada o bloqueo de otra operacion. La saga debe recuperar y liberar el bloqueo con el mismo operacionId.",
+        "description": "Bloqueo durable sin expiracion automatica. Rechaza cuenta pagada o bloqueo de otra operacion. La saga debe recuperar y liberar el bloqueo con el mismo operacionId. La excepción soloLiberarTurno permite liberar cupos sin atención de cuentas históricas pagadas; las escrituras financieras mantienen la prohibición de cambios en cuentas pagadas.",
         "security": [
           {
             "serviceAuth": []
@@ -1693,6 +1693,156 @@
           }
         }
       }
+    },
+    "/api/v1/cuentas/{reservaId}/estado": {
+      "get": {
+        "operationId": "consultarEstadoFinancieroPropio",
+        "summary": "Consultar estado de cuenta propia sin agregar turnos",
+        "description": "Valida JWT y propiedad mediante Reservas. No declara si todos los turnos están resueltos; consultar la cuenta completa para cerrar.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reservaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoCuenta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/interno/cuentas/{reservaId}/estado": {
+      "get": {
+        "operationId": "consultarEstadoFinancieroInterno",
+        "summary": "Consultar estado financiero por identidad de servicio",
+        "description": "Lectura local de Pagos para el personal de dominios; no llama a Restaurante/Spa y no expone importes ni credenciales.",
+        "security": [
+          {
+            "serviceAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reservaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadoCuenta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Resultado de la consulta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1864,6 +2014,9 @@
           "moneda": {
             "type": "string",
             "enum": ["PEN"]
+          },
+          "cierre": {
+            "$ref": "#/components/schemas/CierreCuenta"
           }
         },
         "required": [
@@ -1872,7 +2025,8 @@
           "total",
           "pagado",
           "saldo",
-          "moneda"
+          "moneda",
+          "cierre"
         ]
       },
       "SolicitudPago": {
@@ -2029,6 +2183,10 @@
           "permitirConsumos": {
             "type": "boolean",
             "description": "Solo coordinadores de turnos usan true; las operaciones de estadía conservan false."
+          },
+          "soloLiberarTurno": {
+            "type": "boolean",
+            "description": "Solo para cancelar un turno sin atención. Permite adquirir guard en cuenta pagada, pero no autoriza cargos, cambios de importes ni anulaciones de cuenta. Se persiste en operaciones nuevas; se conserva el contrato de pasos previos."
           }
         },
         "required": ["operacionId"]
@@ -2066,6 +2224,118 @@
           }
         },
         "required": ["servicio", "estado"]
+      },
+      "EstadoCuenta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reservaId", "estado", "operacionEnCurso"],
+        "properties": {
+          "reservaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estado": {
+            "type": "string",
+            "enum": ["ABIERTA", "PAGADA"]
+          },
+          "operacionEnCurso": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TurnoPorResolver": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "servicioReservaId",
+          "fecha",
+          "hora",
+          "estado",
+          "personas",
+          "totalEstimado",
+          "servicio"
+        ],
+        "properties": {
+          "servicioReservaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date"
+          },
+          "hora": {
+            "type": "string"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "PENDIENTE",
+              "CONFIRMADA",
+              "CONSUMIDA",
+              "CANCELADA",
+              "FALLIDA"
+            ]
+          },
+          "personas": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "totalEstimado": {
+            "type": "string",
+            "pattern": "^\\d{1,10}\\.\\d{2}$"
+          },
+          "servicio": {
+            "type": "string",
+            "enum": ["restaurante", "spa-actividades"]
+          }
+        }
+      },
+      "CierreCuenta": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reservaId",
+          "estado",
+          "operacionEnCurso",
+          "puedePagar",
+          "cantidadPendientes",
+          "turnos"
+        ],
+        "properties": {
+          "reservaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "PAGADA",
+              "EN_OPERACION",
+              "ESTADIA_NO_ACTIVA",
+              "TURNOS_PENDIENTES",
+              "SIN_SALDO",
+              "LISTA_PARA_PAGAR"
+            ]
+          },
+          "operacionEnCurso": {
+            "type": "boolean"
+          },
+          "puedePagar": {
+            "type": "boolean"
+          },
+          "cantidadPendientes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "turnos": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/TurnoPorResolver"
+            }
+          }
+        }
       }
     },
     "securitySchemes": {

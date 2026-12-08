@@ -80,6 +80,14 @@ before(async () => {
         };
       if (c.unavailable)
         throw new AppError(503, 'DEPENDENCIA_CAIDA', 'No disponible.');
+      if (path.endsWith('/estado'))
+        return {
+          body: {
+            reservaId: stay,
+            estado: c.paid ? 'PAGADA' : 'ABIERTA',
+            operacionEnCurso: c.guards.has(stay),
+          },
+        };
       if (path === '/api/v1/interno/cargos') {
         if (!c.ledger.has(opts.key)) {
           if (c.paid) throw new AppError(409, 'CUENTA_PAGADA', 'Pagada.');
@@ -96,7 +104,8 @@ before(async () => {
         return { body: c.ledger.get(opts.key) };
       }
       if (opts.method === 'PUT') {
-        if (c.paid) throw new AppError(409, 'CUENTA_PAGADA', 'Pagada.');
+        if (c.paid && !opts.body.soloLiberarTurno)
+          throw new AppError(409, 'CUENTA_PAGADA', 'Pagada.');
         c.guards.set(stay, opts.body.operacionId);
         return { body: { operacionId: opts.body.operacionId } };
       }
@@ -362,6 +371,64 @@ for (const name of ['restaurante', 'spa-actividades']) {
     c.guards.set(stay, id);
     assert.equal((await request(c, path, headers)).status, 409);
     c.guards.delete(stay);
+  });
+  test(`${name}: liberar turno antiguo de cuenta pagada conserva cargos y replay`, async () => {
+    const c = context(),
+      b = await book(c, {
+        fecha: new Date(Date.parse(start) + 5 * 86400000)
+          .toISOString()
+          .slice(0, 10),
+      }),
+      key = randomUUID(),
+      before = c.ledger.size;
+    assert.equal(b.status, 201);
+    c.paid = true;
+    try {
+      const list = await request(
+        c,
+        c.path + '/personal/reservas?fecha=' + b.body.fecha,
+        { role: c.service === 'restaurante' ? 'RESTAURANTE' : 'SPA' },
+      );
+      assert.equal(list.status, 200);
+      assert.equal(
+        list.body.reservas.find(
+          (r) => r.servicioReservaId === b.body.servicioReservaId,
+        ).estadoCuenta,
+        'PAGADA',
+      );
+      const path = c.path + '/reservas/' + b.body.servicioReservaId;
+      const result = await request(c, path, {
+        method: 'DELETE',
+        idempotency: key,
+      });
+      assert.equal(result.status, 200);
+      assert.equal(result.body.estado, 'CANCELADA');
+      assert.equal(
+        (await request(c, path, { method: 'DELETE', idempotency: key })).body
+          .estado,
+        'CANCELADA',
+      );
+      assert.equal(c.ledger.size, before);
+    } finally {
+      c.paid = false;
+    }
+  });
+  test(`${name}: resumen de cierre usa datos propios y exige identidad interna`, async () => {
+    const c = context(),
+      path = `/api/v1/interno/${name}/estadias/${stay}/cierre`;
+    assert.equal((await request(c, path)).status, 401);
+    const result = await request(c, path, {
+      token: c.options.config.SERVICE_TOKEN,
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.body.reservaId, stay);
+    assert.equal(result.body.servicio, name);
+    assert.ok(result.body.cantidadPendientes > 0);
+    assert.ok(
+      result.body.turnos.every(
+        (t) => !['CANCELADA', 'FALLIDA'].includes(t.estado),
+      ),
+    );
   });
 }
 after(async () => {

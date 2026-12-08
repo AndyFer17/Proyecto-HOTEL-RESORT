@@ -9,6 +9,8 @@ const schema = z.object({
   PAGOS_PORT: z.coerce.number().int().min(1).max(65535).default(3004),
   PAGOS_DATABASE_URL: url.refine((v) => /^postgres(ql)?:/.test(v)),
   RESERVAS_URL: url,
+  RESTAURANTE_URL: url,
+  SPA_URL: url,
   SERVICE_TOKEN: z.string().min(32),
   JWT_PUBLIC_KEY_BASE64: z.string().min(100),
   JWT_ISSUER: z.string().min(1).default('resort-clientes'),

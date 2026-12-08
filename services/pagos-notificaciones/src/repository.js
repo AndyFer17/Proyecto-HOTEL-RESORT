@@ -230,10 +230,10 @@ export function createRepository(db) {
         ? null
         : { status: row.estado_http, body: row.respuesta };
     },
-    account: (id) =>
+    account: (id, summarize = (balance) => balance) =>
       withTransaction(db, async (tx) => {
-        await lockAccount(tx, id);
-        return account(tx, id);
+        const guard = await lockAccount(tx, id);
+        return summarize(await account(tx, id), guard);
       }),
     async findCargo(id) {
       const r = (
@@ -323,6 +323,7 @@ export function createRepository(db) {
       operationId,
       traceId,
       permitirConsumos = false,
+      soloLiberarTurno = false,
     ) {
       return idempotent(
         db,
@@ -332,10 +333,13 @@ export function createRepository(db) {
           id,
           operationId,
           ...(permitirConsumos ? { permitirConsumos: true } : {}),
+          ...(soloLiberarTurno ? { soloLiberarTurno: true } : {}),
         },
         async (tx) => {
           const guard = await lockAccount(tx, id);
-          await requireUnpaid(tx, id);
+          // Liberar un turno sin atender no cambia cargos, pagos ni la estadía.
+          // Cualquier operación financiera sigue comprobando requireUnpaid.
+          if (!soloLiberarTurno) await requireUnpaid(tx, id);
           const extras = await tx.query(
             "SELECT cargo_id FROM pagos.cargos WHERE reserva_id=$1 AND origen<>'HABITACION' AND estado='ACTIVO' LIMIT 1",
             [id],

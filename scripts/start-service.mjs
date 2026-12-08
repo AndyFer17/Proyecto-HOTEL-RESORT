@@ -43,6 +43,8 @@ const serviceVars = {
     'PAGOS_PORT',
     'PAGOS_DATABASE_URL',
     'RESERVAS_URL',
+    'RESTAURANTE_URL',
+    'SPA_URL',
     'ALLOW_SIMULATED_PROVIDERS',
     'NOTIFICATION_POLL_MS',
   ],

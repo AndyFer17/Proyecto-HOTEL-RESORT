@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Hotel Resort - Reservas",
-    "version": "2.0.0",
-    "description": "Servicio implementado con saga durable y recuperacion por worker. Politica academica: registrar cargo al confirmar y cobrar al final; crear una reserva nunca ejecuta un pago. Los importes proceden de Habitaciones. APIs propias requieren JWT HUESPED RS256; APIs internas identidad de servicio. Los turnos sin atender se cancelan por HTTP antes de terminar la cancelación de estadía; al modificar fechas se cancelan después de ajustar el inventario y cargo. Consumos registrados y cuentas pagadas rechazan cambios automáticos."
+    "version": "2.1.0",
+    "description": "Servicio implementado con saga durable y recuperacion por worker. Politica academica: registrar cargo al confirmar y cobrar al final; crear una reserva nunca ejecuta un pago. Los importes proceden de Habitaciones. APIs propias requieren JWT HUESPED RS256; APIs internas identidad de servicio. Los turnos sin atender se cancelan por HTTP antes de terminar la cancelación de estadía; al modificar fechas se cancelan después de ajustar el inventario y cargo. Consumos registrados y cuentas pagadas rechazan cambios automáticos. Cierre de cuenta v2.1: una estadía CONFIRMADA puede tener cuenta abierta o pagada. La confirmación no significa pago. Los cambios y cancelaciones de estadía pagada siguen rechazados."
   },
   "servers": [
     {

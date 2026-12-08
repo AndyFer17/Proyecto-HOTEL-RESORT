@@ -30,6 +30,10 @@ Los permisos se comprueban en cada API. Ocultar un botón no autoriza una operac
 
 ## Turno, consumo y cancelación
 
+El cierre final requiere atender o cancelar todos los turnos. `GET /api/v1/cuentas/{id}` separa cargos de `cierre.turnos`, informa `cantidadPendientes` y solo permite pagar con `puedePagar=true`. Pagos comprueba por HTTP ambos resúmenes internos bajo el lock de cuenta; rechaza 409 TURNOS_PENDIENTES o 503 si no puede verificar las dependencias. No convierte estimaciones en consumos. El portal refresca el saldo antes de confirmar y distingue cuenta PAGADA de estadía CONFIRMADA.
+
+El personal ve estadoCuenta en sus listados. No puede añadir consumos a una cuenta pagada. Puede liberar un turno antiguo sin atender mediante cancelación durable, sin cambiar cargos, pagos ni estadía. Las nuevas reservas siguen exigiendo cuenta abierta; las operaciones financieras no se reabren. [Guía de prueba en Postman y portal](guia-pruebas-flujo-cuenta.md).
+
 Reservar una mesa, masaje o kayak retiene cupo, con estado CONFIRMADA y `cargoId=null`. El importe del turno es una estimación del catálogo; aún no es un cargo. El huésped proviene del `sub` validado y la fecha debe pertenecer a su estadía confirmada.
 
 Restaurante publica un menú de productos. El personal envía `items: [{productoId,cantidad}]`; el servidor obtiene precios, calcula en centavos BigInt y conserva el detalle. Spa registra la atención al precio reservado. El sistema conserva actor, operación y auditoría. Es un registro académico declarado por el personal; no verifica atención física ni se conecta a una cocina o dispositivo externo.
